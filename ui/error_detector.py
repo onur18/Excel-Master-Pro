@@ -36,7 +36,7 @@ def _record_clean_result(key: str, res, action_label: str) -> None:
         len(res.df),
     )
     st.session_state["last_err_fix_msg"] = (
-        f"✅ {action_label}: {len(res.applied)} işlem uygulandı • "
+        f"{action_label}: {len(res.applied)} işlem uygulandı • "
         f"{fmt_int(res.cells_changed)} hücre düzeltildi • {fmt_int(res.rows_removed)} satır karantinaya taşındı."
     )
 
@@ -129,7 +129,7 @@ def render() -> None:
 
     top_a, top_b, top_c = st.columns([2.1, 1.2, 1.3])
     top_a.button(
-        f"⚡ Tüm Güvenli Hataları Otomatik Düzelt ({len(safe_fixable)} grup)",
+        f"Tüm Güvenli Hataları Otomatik Düzelt ({len(safe_fixable)} grup)",
         type="primary",
         disabled=not safe_fixable,
         width="stretch",
@@ -137,26 +137,26 @@ def render() -> None:
         key=f"err_fix_all_safe_{key}_{ver}",
     )
     top_b.button(
-        "↩️ Son Düzeltmeyi Geri Al",
+        "Son Düzeltmeyi Geri Al",
         disabled=not w.undo.get(key),
         width="stretch",
         on_click=_undo_err_fix,
         key=f"err_undo_{key}_{ver}",
     )
     top_c.button(
-        "📑 Profesyonel Rapor Oluştur",
+        "Profesyonel Rapor Oluştur",
         width="stretch",
         on_click=navigate_to("Raporlama", auto_build_report=True),
         key=f"err_to_rep_{key}",
     )
 
     if not rep.errors:
-        st.success("🎉 Veri setinde 13 hata kuralının hiçbirinde sorun tespit edilmedi!")
+        st.success("Veri setinde 13 hata kuralının hiçbirinde sorun tespit edilmedi!")
         return
 
     # Filtreler
     st.markdown(
-        '<div class="section-hdr"><h3>🔎 Hata Özeti ve Filtreleme</h3>'
+        '<div class="section-hdr"><h3>Hata Özeti ve Filtreleme</h3>'
         '<span>Önem derecesi, hata türü ve sütuna göre daraltın</span></div>',
         unsafe_allow_html=True,
     )
@@ -204,7 +204,7 @@ def render() -> None:
 
     # TEK TEK HATA İNCELEME & DÜZELTME ÖNCESİ / SONRASI KARŞILAŞTIRMA
     st.markdown(
-        '<div class="section-hdr"><h3>🔬 Tek Tek Hata İnceleme & Düzeltme Öncesi / Sonrası Karşılaştırma</h3>'
+        '<div class="section-hdr"><h3>Tek Tek Hata İnceleme & Düzeltme Öncesi / Sonrası Karşılaştırma</h3>'
         '<span>Satır bazında etki önizlemesi ve onaylı düzeltme</span></div>',
         unsafe_allow_html=True,
     )
@@ -223,11 +223,11 @@ def render() -> None:
 
     # Seçili Hata Detay Kartı
     mode_tag = (
-        '<span class="badge bad">🛑 Kullanıcı Onayı Gerekli (Veri Siler / Değiştirir)</span>'
+        '<span class="badge bad">Kullanıcı Onayı Gerekli (Veri Siler / Değiştirir)</span>'
         if sel_err.destructive
-        else '<span class="badge ok">✅ Güvenli Otomatik Düzeltme</span>'
+        else '<span class="badge ok">Güvenli Otomatik Düzeltme</span>'
         if sel_err.fix_op
-        else '<span class="badge warn">🔎 Manuel İnceleme Önerilir</span>'
+        else '<span class="badge warn">Manuel İnceleme Önerilir</span>'
     )
     st.markdown(
         f'<div class="card">'
@@ -238,7 +238,7 @@ def render() -> None:
         f'<div style="font-size:13px;color:#94A3B8">Etkilenen: <b style="color:#F8FAFC">{fmt_int(sel_err.affected_count)}</b> • '
         f'Otomatik Düzeltme Güveni: <b style="color:#22D3EE">%{sel_err.confidence}</b></div>'
         f'</div>'
-        f'<p style="color:#E2E8F0;margin-bottom:4px"><b>💡 Önerilen Çözüm:</b> {html.escape(sel_err.suggested_fix)}</p>'
+        f'<p style="color:#E2E8F0;margin-bottom:4px"><b>Önerilen Çözüm:</b> {html.escape(sel_err.suggested_fix)}</p>'
         + (f'<p style="font-size:12px;color:#94A3B8">Detay: {html.escape(sel_err.detail)}</p>' if sel_err.detail else "")
         + '</div>',
         unsafe_allow_html=True,
@@ -247,8 +247,8 @@ def render() -> None:
     # Düzeltme Öncesi ve Sonrası Karşılaştırma Tablosu
     prev_df = preview_error_fix(df, sel_err, max_rows=150)
     t_cmp, t_raw = st.tabs([
-        f"🔄 Düzeltme Öncesi ve Sonrası Karşılaştırma ({len(prev_df)} örnek satır)",
-        f"📋 Etkilenen Orijinal Satırlar ({len(sel_err.row_indices)} satır)",
+        f"Düzeltme Öncesi ve Sonrası Karşılaştırma ({len(prev_df)} örnek satır)",
+        f"Etkilenen Orijinal Satırlar ({len(sel_err.row_indices)} satır)",
     ])
     with t_cmp:
         if prev_df.empty:
@@ -269,7 +269,7 @@ def render() -> None:
         confirm_single = True
         if sel_err.destructive:
             st.warning(
-                "⚠️ Bu düzeltme işlemi mevcut değerleri değiştirebilir veya satır/sütun kaldırabilir. "
+                "Bu düzeltme işlemi mevcut değerleri değiştirebilir veya satır/sütun kaldırabilir. "
                 "Kaldırılan veriler **karantinada saklanır** ve **Geri Al** butonuyla geri döndürülebilir."
             )
             confirm_single = st.checkbox(
@@ -282,7 +282,7 @@ def render() -> None:
             _record_clean_result(cur_key, res, f"Hata Düzeltme: {target_err.error_type} ({target_err.column})")
 
         st.button(
-            f"✅ Seçili Hatayı Şimdi Düzelt ({sel_err.error_type} — {sel_err.column})",
+            f"Seçili Hatayı Şimdi Düzelt ({sel_err.error_type} — {sel_err.column})",
             type="primary",
             disabled=not confirm_single,
             on_click=_apply_single_err,
@@ -290,6 +290,6 @@ def render() -> None:
         )
     else:
         st.info(
-            "ℹ️ Bu sorun türü (ör. zorunlu alanda eksik iş verisi) uydurma veri üretmemek adına "
+            "Bu sorun türü (ör. zorunlu alanda eksik iş verisi) uydurma veri üretmemek adına "
             "otomatik doldurulmaz. **Veri Analizi → Veri Düzenleme** veya **Otomatik Temizleme** ekranından uygun yöntemi seçebilirsiniz."
         )

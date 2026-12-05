@@ -73,14 +73,14 @@ def render_chart_grid(charts: list, key_prefix: str, cols_n: int = 2) -> None:
                     config={"displaylogo": False},
                 )
                 st.markdown(
-                    f'<div class="insight">💡 <b>Analiz Yorumu:</b> {html.escape(ch.insight)}</div>',
+                    f'<div class="insight"><b>Analiz Yorumu:</b> {html.escape(ch.insight)}</div>',
                     unsafe_allow_html=True,
                 )
 
 
 def _render_custom_chart_studio(df: pd.DataFrame, key: str) -> None:
     st.markdown(
-        '<div class="card"><h4>🎨 Özel Grafik Stüdyosu</h4>'
+        '<div class="card"><h4>Özel Grafik Stüdyosu</h4>'
         '<p>Veri setinizdeki gerçek sütunları seçerek kendi karşılaştırma, dağılım veya zaman grafiğinizi oluşturun.</p></div>',
         unsafe_allow_html=True,
     )
@@ -210,7 +210,7 @@ def render() -> None:
     for n in d.notes:
         st.info(n)
 
-    t_auto, t_custom = st.tabs(["📊 Otomatik Akıllı Grafikler", "🎨 Özel Grafik Oluşturucu"])
+    t_auto, t_custom = st.tabs(["Otomatik Akıllı Grafikler", "Özel Grafik Oluşturucu"])
 
     with t_auto:
         if not d.charts:
@@ -252,7 +252,7 @@ def render() -> None:
                     analysis=get_analysis(key),
                 ).encode("utf-8")
                 st.download_button(
-                    "🌐 HTML Dashboard İndir",
+                    "HTML Dashboard İndir",
                     html_bytes,
                     "interaktif_dashboard.html",
                     "text/html",

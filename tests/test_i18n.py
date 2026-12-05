@@ -3,18 +3,19 @@ from __future__ import annotations
 
 import io
 import openpyxl
-from streamlit.testing.v1 import AppTest
 from pathlib import Path
-APP_PATH = str(Path(__file__).resolve().parent.parent / "app.py")
+
+from streamlit.testing.v1 import AppTest
+
 import config
 from utils import i18n
 
 
 def test_flag_svg_css_and_translation_safety():
-    """Bayrak SVG'leri mevcut olmalı ve kullanıcı veri sütun adları cümle içinde bozulmamalı."""
-    assert "data:image/svg+xml;base64," in i18n.LANG_CSS
-    assert ".st-key-topbar_lang_tr button::before" in i18n.LANG_CSS
-    assert ".st-key-topbar_lang_en button::before" in i18n.LANG_CSS
+    """Sidebar dil segment CSS'i mevcut olmalı ve kullanıcı veri sütun adları cümle içinde bozulmamalı."""
+    assert "JetBrains Mono" in i18n.LANG_CSS
+    assert ".st-key-lang_btn_tr" in i18n.LANG_CSS
+    assert ".st-key-lang_btn_en" in i18n.LANG_CSS
 
     # Formül ve dinamik analiz cümlelerinde gerçek sütun adları korunmalı
     fx_help = (
@@ -35,16 +36,17 @@ def test_flag_svg_css_and_translation_safety():
 
 def test_topbar_flag_switcher_and_all_11_pages_in_english():
     """Üst bardaki Türk ve İngiliz bayraklı butonlarla dil geçişi ve 11 sayfanın İngilizce çalışması."""
-    at = AppTest.from_file(APP_PATH, default_timeout=90)
+    app_path = str(Path(__file__).resolve().parent.parent / "app.py")
+    at = AppTest.from_file(app_path, default_timeout=90)
     at.run()
     assert not at.exception, at.exception
     assert at.session_state["lang"] == "tr"
 
     # Üst barda her iki bayraklı dil butonu yer almalı
-    tr_top = at.button(key="topbar_lang_tr")
-    en_top = at.button(key="topbar_lang_en")
-    assert tr_top.label == "Türkçe"
-    assert en_top.label == "English"
+    tr_top = at.button(key="lang_btn_tr")
+    en_top = at.button(key="lang_btn_en")
+    assert tr_top.label == "TR"
+    assert en_top.label == "EN"
 
     # İngiliz bayraklı butona tıkla -> tüm arayüz İngilizce olmalı
     en_top.click()
@@ -52,10 +54,17 @@ def test_topbar_flag_switcher_and_all_11_pages_in_english():
     assert not at.exception, at.exception
     assert at.session_state["lang"] == "en"
 
+    assert len(at.sidebar.radio) == 0
+    sb_md_en = "\n".join(m.value for m in at.sidebar.markdown)
+    assert sb_md_en.count("WORKSPACE") == 1
+    assert sb_md_en.count("DATA ENGINE") == 1
+    assert sb_md_en.count("OPERATIONS") == 1
     all_md = "\n".join(m.value for m in at.markdown)
-    assert "File Name" in all_md
-    assert "Active Worksheet" in all_md
-    assert at.button(key="topbar_report_cta").label == "📑 Generate Report"
+    assert "dropzone-hdr" not in all_md
+    assert "Workspace" in all_md
+    assert "Overview" in all_md
+    assert f"v{config.APP_VERSION}" in all_md
+    assert at.button(key="topbar_report_cta").label == "Generate Report"
 
     # Örnek veriyi İngilizce modda yükle
     load_btns = [b for b in at.button if "Load sample sales data" in b.label]
@@ -66,13 +75,13 @@ def test_topbar_flag_switcher_and_all_11_pages_in_english():
 
     # 11 menü sayfasının tamamını İngilizce modda gez
     for menu_name in config.MENU_ITEMS:
-        at.sidebar.radio(key="nav_page").set_value(menu_name)
+        at.button(key=f"nav_btn_{config.MENU_ITEMS.index(menu_name)}").click()
         at.run()
         assert not at.exception, f"{menu_name} EN exception: {at.exception}"
         assert not at.error, f"{menu_name} EN error: {[e.value for e in at.error]}"
 
     # İngilizce modda Profesyonel Rapor Oluştur -> HTML, PDF ve Excel İngilizce üretilmeli
-    at.sidebar.radio(key="nav_page").set_value("Raporlama")
+    at.button(key=f"nav_btn_{config.MENU_ITEMS.index('Raporlama')}").click()
     at.run()
     rep_btns = [b for b in at.button if "Generate Professional Report" in b.label]
     assert rep_btns
@@ -94,9 +103,9 @@ def test_topbar_flag_switcher_and_all_11_pages_in_english():
     wb.close()
 
     # Türk bayraklı üst bar butonuna tıkla -> Türkçe'ye geri dönmeli
-    at.button(key="topbar_lang_tr").click()
+    at.button(key="lang_btn_tr").click()
     at.run()
     assert not at.exception and not at.error
     assert at.session_state["lang"] == "tr"
-    assert at.button(key="topbar_report_cta").label == "📑 Rapor Oluştur"
+    assert at.button(key="topbar_report_cta").label == "Rapor Oluştur"
     i18n.set_runtime_lang("tr")

@@ -33,10 +33,10 @@ def render() -> None:
     render_smart_column_panel(key, compact=False)
 
     t1, t2, t3, t4 = st.tabs([
-        "📋 Veri İnceleme & Arama",
-        "🧬 Sütun Türleri ve Profilleri",
-        "🛠️ Başlık Satırı & Tablo Yönetimi",
-        "ℹ️ Dosya & Yedek Bilgisi",
+        "Veri İnceleme & Arama",
+        "Sütun Türleri ve Profilleri",
+        "Başlık Satırı & Tablo Yönetimi",
+        "Dosya & Yedek Bilgisi",
     ])
 
     with t1:
@@ -45,7 +45,7 @@ def render() -> None:
         m_col1, m_col2, m_col3 = st.columns([1.4, 1.2, 1.8])
         mode = m_col1.radio("Görünüm", ["İlk satırlar", "Son satırlar", "Rastgele örnek"], horizontal=True, key=f"prev_mode_{key}")
         n = m_col2.slider("Satır sayısı", 10, 1000, 100, 10, key=f"prev_n_{key}")
-        q = m_col3.text_input("🔎 Tüm sütunlarda ara", "", key=f"prev_q_{key}")
+        q = m_col3.text_input("Tüm sütunlarda ara", "", key=f"prev_q_{key}")
 
         view = df[cols] if cols else df
         if q.strip():
@@ -53,7 +53,7 @@ def render() -> None:
             for c in view.columns:
                 mask |= view[c].astype(str).str.contains(q, case=False, regex=False, na=False)
             view = view[mask]
-            st.caption(f"🔎 {fmt_int(len(view))} eşleşen satır bulundu.")
+            st.caption(f"{fmt_int(len(view))} eşleşen satır bulundu.")
 
         if mode == "İlk satırlar":
             view = view.head(n)
@@ -82,7 +82,7 @@ def render() -> None:
 
     with t3:
         st.markdown(
-            '<div class="card"><h4>🛠️ Başlık Satırı Düzeltme Araçları</h4>'
+            '<div class="card"><h4>Başlık Satırı Düzeltme Araçları</h4>'
             '<p>Otomatik başlık satırı algılamasını manuel olarak değiştirmek isterseniz aşağıdaki geri alınabilir araçları kullanabilirsiniz.</p></div>',
             unsafe_allow_html=True,
         )
@@ -97,7 +97,7 @@ def render() -> None:
                 except TransformError as err:
                     st.session_state["prev_hdr_err"] = str(err)
 
-            st.button("⬆️ Seçili Satırı Başlık Yap", on_click=_do_promote, key=f"btn_promote_{key}")
+            st.button("Seçili Satırı Başlık Yap", on_click=_do_promote, key=f"btn_promote_{key}")
             if hdr_err := st.session_state.pop("prev_hdr_err", None):
                 st.error(hdr_err)
 
@@ -109,7 +109,7 @@ def render() -> None:
                 w.update(cur_key, demote_header_to_row(cur_df), "Başlık veriye çevrildi")
                 w.logs[cur_key].add("başlık_indir", "", "Mevcut başlık ilk veri satırı yapıldı", 1, "düzenleme")
 
-            st.button("⬇️ Mevcut Başlığı İlk Veri Satırına Çevir", on_click=_do_demote, key=f"btn_demote_{key}")
+            st.button("Mevcut Başlığı İlk Veri Satırına Çevir", on_click=_do_demote, key=f"btn_demote_{key}")
 
         st.divider()
         ok_rm = st.checkbox(
@@ -120,7 +120,7 @@ def render() -> None:
         def _do_remove_tbl(cur_key=key):
             w.remove(cur_key)
 
-        st.button("🗑️ Aktif Tabloyu Çalışma Alanından Kaldır", disabled=not ok_rm, on_click=_do_remove_tbl, key=f"btn_rm_{key}")
+        st.button("Aktif Tabloyu Çalışma Alanından Kaldır", disabled=not ok_rm, on_click=_do_remove_tbl, key=f"btn_rm_{key}")
 
     with t4:
         st.write(
@@ -132,5 +132,5 @@ def render() -> None:
         for wmsg in src.get("warnings", []):
             st.warning(wmsg)
         if src.get("backup"):
-            st.caption(f"🔒 Orijinal dosya yedeği: `{src['backup']}`")
+            st.caption(f"Orijinal dosya yedeği: `{src['backup']}`")
         st.write("**Derin Bellek Kullanımı:**", f"{df.memory_usage(deep=True).sum() / 1024 / 1024:.2f} MB")

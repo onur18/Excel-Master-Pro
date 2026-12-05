@@ -47,7 +47,7 @@ def render() -> None:
              f"- Dışa aktarımlar: `{config.EXPORTS_DIR}`\n- Geçici dosyalar: `{config.TEMP_DIR}`")
     c1, c2 = st.columns(2)
     with c1:
-        if st.button("🧹 Geçici dosyaları temizle"):
+        if st.button("Geçici dosyaları temizle"):
             n = 0
             for p in config.TEMP_DIR.iterdir():
                 try:
@@ -58,6 +58,6 @@ def render() -> None:
             st.success(f"{n} geçici öğe temizlendi.")
     with c2:
         ok = st.checkbox("İşlem geçmişinin silinmesini onaylıyorum")
-        if st.button("🗑️ Geçmişi sil", disabled=not ok):
+        if st.button("Geçmişi sil", disabled=not ok):
             st.success(f"{history.clear_history()} kayıt silindi.")
     st.caption(f"{config.APP_NAME} v{config.APP_VERSION}")

@@ -1,4 +1,4 @@
-"""Çok dilli arayüz ve raporlama altyapısı (Türkçe 🇹🇷 / English 🇬🇧).
+"""Çok dilli arayüz ve raporlama altyapısı (Türkçe / English).
 
 Mimari
 ------
@@ -6,16 +6,14 @@ Mimari
   Plotly grafikleri, kurumsal dashboard yorumları ve dışa aktarılan raporlar dinamik olarak
   akıcı İngilizceye çevrilir.
 * Kullanıcı verisi (tablo hücreleri ve gerçek veri sütunu adları) ASLA değiştirilmez.
-* Üst barda (Topbar) ve sol menüde gerçek vektörel (SVG) Türk ve İngiliz bayraklarıyla tek tıkla
-  dil seçimi sunulur; seçim oturum boyunca ve ``?lang=en`` sorgu parametresinde korunur.
+* Sol menünün en altında versiyon bilgisinin yanında kompakt TR / EN segment anahtarı sunulur;
+  seçim oturum boyunca ve ``?lang=en`` sorgu parametresinde korunur.
 """
 from __future__ import annotations
 
-import base64
 import functools
 import html as _html
 import inspect
-import math
 import re
 from typing import Any, Callable
 
@@ -56,6 +54,9 @@ for _mod in (i18n_glossary_engine, i18n_glossary_ui_a, i18n_glossary_ui_b, i18n_
         FULL_GLOSSARY.setdefault(_k, _v)
 for _k, _v in EXACT_ONLY.items():
     FULL_GLOSSARY.setdefault(_k, _v)
+FULL_GLOSSARY.setdefault("Dosya Yükle", "Upload File")
+FULL_GLOSSARY.setdefault("Çalışma Alanı", "Workspace")
+FULL_GLOSSARY.setdefault("Veri Dosyanızı Yükleyin", "Upload Your Data File")
 
 # Alt-dize (cümle içi) sözlüğü: tek kelimelik sütun benzeri isimleri hariç tutar!
 PHRASE_GLOSSARY: dict[str, str] = {
@@ -284,87 +285,50 @@ def t(tr_s: str, en_s: str | None = None) -> str:
     return tr_s
 
 
-# --------------------------------------------------------------------------- bayraklar (SVG + Base64)
-def _star_points(cx: float, cy: float, r_out: float, r_in: float, rot_deg: float) -> str:
-    pts = []
-    for i in range(10):
-        r = r_out if i % 2 == 0 else r_in
-        a = math.radians(rot_deg + i * 36)
-        pts.append(f"{cx + r * math.cos(a):.2f},{cy + r * math.sin(a):.2f}")
-    return " ".join(pts)
-
-
-_TR_SVG_RAW = (
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 20">'
-    '<rect width="30" height="20" rx="2" fill="#E30A17"/>'
-    '<circle cx="10.6" cy="10" r="5" fill="#FFFFFF"/>'
-    '<circle cx="12.0" cy="10" r="4" fill="#E30A17"/>'
-    f'<polygon points="{_star_points(15.7, 10, 2.45, 0.98, -72)}" fill="#FFFFFF"/>'
-    '</svg>'
-)
-
-_EN_SVG_RAW = (
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 40">'
-    '<rect width="60" height="40" rx="4" fill="#012169"/>'
-    '<path d="M0,0 L60,40 M60,0 L0,40" stroke="#FFFFFF" stroke-width="8"/>'
-    '<path d="M0,0 L60,40 M60,0 L0,40" stroke="#C8102E" stroke-width="3.5"/>'
-    '<path d="M30,0 V40 M0,20 H60" stroke="#FFFFFF" stroke-width="13"/>'
-    '<path d="M30,0 V40 M0,20 H60" stroke="#C8102E" stroke-width="8"/>'
-    '</svg>'
-)
-
-TR_B64 = base64.b64encode(_TR_SVG_RAW.encode("utf-8")).decode("ascii")
-EN_B64 = base64.b64encode(_EN_SVG_RAW.encode("utf-8")).decode("ascii")
-
-FLAG_SVG = {
-    "tr": _TR_SVG_RAW.replace('viewBox="0 0 30 20"', 'viewBox="0 0 30 20" width="24" height="16" role="img" aria-label="Türkçe"'),
-    "en": _EN_SVG_RAW.replace('viewBox="0 0 60 40"', 'viewBox="0 0 60 40" width="24" height="16" role="img" aria-label="English"'),
-}
-
-LANG_CSS = f"""
+# --------------------------------------------------------------------------- Kompakt Sidebar Alt Dil Anahtarı
+LANG_CSS = """
 <style>
-.lang-box{{padding:2px 0 6px}}
-.lang-title{{font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;color:#94A3B8;font-weight:700;margin:0 0 6px}}
-.tb-lang-pill{{display:inline-flex;align-items:center;gap:6px;background:rgba(15,23,42,.78);border:1px solid rgba(34,211,238,.35);padding:3px 10px;border-radius:99px;font-size:12px;font-weight:700;color:#F8FAFC}}
-.tb-lang-pill svg{{border-radius:3px;box-shadow:0 1px 4px rgba(0,0,0,.4)}}
-
-/* Tıklanabilir Butonların İçinde Gerçek Vektörel Türk ve İngiliz Bayrakları */
-.st-key-topbar_lang_tr button::before,
-.st-key-lang_btn_tr button::before{{
-  content:"";
-  display:inline-block;
-  width:22px;height:15px;
-  margin-right:7px;
-  border-radius:3px;
-  box-shadow:0 1px 4px rgba(0,0,0,.45);
-  background-image:url("data:image/svg+xml;base64,{TR_B64}");
-  background-size:cover;
-  background-position:center;
-  flex-shrink:0;
-}}
-.st-key-topbar_lang_en button::before,
-.st-key-lang_btn_en button::before{{
-  content:"";
-  display:inline-block;
-  width:22px;height:15px;
-  margin-right:7px;
-  border-radius:3px;
-  box-shadow:0 1px 4px rgba(0,0,0,.45);
-  background-image:url("data:image/svg+xml;base64,{EN_B64}");
-  background-size:cover;
-  background-position:center;
-  flex-shrink:0;
-}}
-.st-key-topbar_lang_tr button,
-.st-key-topbar_lang_en button,
+.sb-footer-ver{
+  font-family:'JetBrains Mono',monospace;
+  font-size:11px;
+  font-variant-numeric:tabular-nums;
+  color:#71717A;
+  line-height:26px;
+  white-space:nowrap;
+}
 .st-key-lang_btn_tr button,
-.st-key-lang_btn_en button{{
-  display:inline-flex !important;
-  align-items:center !important;
-  justify-content:center !important;
-  padding:0.35rem 0.65rem !important;
-  font-size:13px !important;
-}}
+.st-key-lang_btn_en button{
+  min-height:26px !important;
+  height:26px !important;
+  padding:0 8px !important;
+  font-family:'JetBrains Mono',monospace !important;
+  font-size:11px !important;
+  font-weight:600 !important;
+  letter-spacing:.04em !important;
+  border-radius:6px !important;
+}
+.st-key-lang_btn_tr button[kind="primary"],
+.st-key-lang_btn_en button[kind="primary"],
+.st-key-lang_btn_tr button[data-testid="stBaseButton-primary"],
+.st-key-lang_btn_en button[data-testid="stBaseButton-primary"]{
+  background:#FAFAFA !important;
+  border:1px solid #FAFAFA !important;
+  color:#09090B !important;
+}
+.st-key-lang_btn_tr button[kind="primary"] p,
+.st-key-lang_btn_tr button[kind="primary"] span,
+.st-key-lang_btn_tr button[kind="primary"] div,
+.st-key-lang_btn_en button[kind="primary"] p,
+.st-key-lang_btn_en button[kind="primary"] span,
+.st-key-lang_btn_en button[kind="primary"] div,
+.st-key-lang_btn_tr button[data-testid="stBaseButton-primary"] p,
+.st-key-lang_btn_tr button[data-testid="stBaseButton-primary"] span,
+.st-key-lang_btn_tr button[data-testid="stBaseButton-primary"] div,
+.st-key-lang_btn_en button[data-testid="stBaseButton-primary"] p,
+.st-key-lang_btn_en button[data-testid="stBaseButton-primary"] span,
+.st-key-lang_btn_en button[data-testid="stBaseButton-primary"] div{
+  color:#09090B !important;
+}
 </style>
 """
 
@@ -399,51 +363,41 @@ def set_language(code: str) -> None:
         pass
 
 
-def render_topbar_language_selector() -> None:
-    """Üst barda (Topbar sağ üst köşe) Türk ve İngiliz bayraklı dil seçim butonları."""
+def render_sidebar_footer(version: str) -> None:
+    """Sol menünün en alt satırına versiyon bilgisi yanında kompakt TR / EN anahtarı çizer."""
     import streamlit as st
 
     cur = get_lang()
-    c_tr, c_en = st.columns(2, gap="small")
+    c_ver, c_tr, c_en = st.columns([1.4, 0.85, 0.85], gap="small")
+    with c_ver:
+        st.markdown(f'<div class="sb-footer-ver">v{version}</div>', unsafe_allow_html=True)
     with c_tr:
         st.button(
-            "Türkçe",
-            key="topbar_lang_tr",
+            "TR",
+            key="lang_btn_tr",
             type="primary" if cur == "tr" else "secondary",
             width="stretch",
-            help="Dili Türkçe yap / Switch to Turkish",
+            help="Türkçe",
             on_click=set_language,
             args=("tr",),
         )
     with c_en:
         st.button(
-            "English",
-            key="topbar_lang_en",
+            "EN",
+            key="lang_btn_en",
             type="primary" if cur == "en" else "secondary",
             width="stretch",
-            help="Switch language to English / Dili İngilizce yap",
+            help="English",
             on_click=set_language,
             args=("en",),
         )
 
 
 def render_language_selector() -> None:
-    """Sol menüde (Sidebar) bayraklı dil seçici."""
-    import streamlit as st
+    """Geriye dönük uyumluluk için alt segment dil seçicisini çağırır."""
+    import config
 
-    cur = get_lang()
-    st.markdown('<div class="lang-box"><div class="lang-title">🌐 Dil / Language</div></div>', unsafe_allow_html=True)
-    cols = st.columns(2, gap="small")
-    for col, code in zip(cols, ("tr", "en")):
-        with col:
-            st.button(
-                LANGS[code]["native"],
-                key=f"lang_btn_{code}",
-                type="primary" if cur == code else "secondary",
-                width="stretch",
-                on_click=set_language,
-                args=(code,),
-            )
+    render_sidebar_footer(config.APP_VERSION)
 
 
 # --------------------------------------------------------------------------- tablo başlıkları
@@ -580,7 +534,7 @@ _TEXT_PARAMS: dict[str, tuple[str, ...]] = {
     "progress": ("text",), "status": ("label",), "form_submit_button": ("label", "help"),
 }
 _OPTION_WIDGETS = ("radio", "selectbox", "multiselect", "select_slider", "segmented_control", "pills")
-_LANG_BTN_KEYS = {"topbar_lang_tr", "topbar_lang_en", "lang_btn_tr", "lang_btn_en"}
+_LANG_BTN_KEYS = {"lang_btn_tr", "lang_btn_en"}
 
 
 def _param_positions(func: Callable) -> dict[str, int]:

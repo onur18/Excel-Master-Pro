@@ -881,8 +881,8 @@ REGEX_PATTERNS: list[tuple[re.Pattern, object]] = [
 
     # --- UI Dynamic Labels (overview, preview, cleaning, reports, history, batch) ---
     (
-        re.compile(r"^🏆 Öne Çıkan (.+)$"),
-        lambda m: f"🏆 Top {m.group(1)}",
+        re.compile(r"^(?:🏆\s*)?Öne Çıkan (.+)$"),
+        lambda m: f"Top {m.group(1)}",
     ),
     (
         re.compile(r"^(.+?) Payı$"),
@@ -893,37 +893,37 @@ REGEX_PATTERNS: list[tuple[re.Pattern, object]] = [
         lambda m: f"Top {m.group(1)} charts auto-selected by data type ({m.group(2)} total)",
     ),
     (
-        re.compile(r"^📈 Tüm Grafikleri ve Özel Grafik Stüdyosunu Aç \((\d+) Grafik\)$"),
-        lambda m: f"📈 Open All Charts & Custom Chart Studio ({m.group(1)} Charts)",
+        re.compile(r"^(?:📈\s*)?Tüm Grafikleri ve Özel Grafik Stüdyosunu Aç \((\d+) Grafik\)$"),
+        lambda m: f"Open All Charts & Custom Chart Studio ({m.group(1)} Charts)",
     ),
     (
         re.compile(r"^Toplam (\d+) hata grubundan ilk 8 tanesi gösteriliyor\. Tümü ve tek tek düzeltme için \*\*Hata Dedektörü\*\* menüsünü açın\.$"),
         lambda m: f"Showing top 8 of {m.group(1)} error groups. Open **Error Detector** to inspect and fix all items individually.",
     ),
     (
-        re.compile(r"^ℹ️ Dosya Yapısı ve Okuma Notları \((\d+) bildirim\)$"),
-        lambda m: f"ℹ️ File Structure & Reading Notes ({m.group(1)} notices)",
+        re.compile(r"^(?:ℹ️\s*)?Dosya Yapısı ve Okuma Notları \((\d+) bildirim\)$"),
+        lambda m: f"File Structure & Reading Notes ({m.group(1)} notices)",
     ),
     (
-        re.compile(r"^🛡️ Hataları İncele \((\d+)\)$"),
-        lambda m: f"🛡️ Inspect Errors ({m.group(1)})",
+        re.compile(r"^(?:🛡️\s*)?Hataları İncele \((\d+)\)$"),
+        lambda m: f"Inspect Errors ({m.group(1)})",
     ),
     (
-        re.compile(r"^⚡ Tüm Güvenli Hataları Otomatik Düzelt \((\d+) grup\)$"),
-        lambda m: f"⚡ Auto-Fix All Safe Errors ({m.group(1)} groups)",
+        re.compile(r"^(?:⚡\s*)?Tüm Güvenli Hataları Otomatik Düzelt \((\d+) grup\)$"),
+        lambda m: f"Auto-Fix All Safe Errors ({m.group(1)} groups)",
     ),
     (
-        re.compile(r"^🔄 Düzeltme Öncesi ve Sonrası Karşılaştırma \((\d+) örnek satır\)$"),
-        lambda m: f"🔄 Before & After Fix Comparison ({m.group(1)} sample rows)",
+        re.compile(r"^(?:🔄\s*)?Düzeltme Öncesi ve Sonrası Karşılaştırma \((\d+) örnek satır\)$"),
+        lambda m: f"Before & After Fix Comparison ({m.group(1)} sample rows)",
     ),
     (
-        re.compile(r"^📋 Etkilenen Orijinal Satırlar \((\d+) satır\)$"),
-        lambda m: f"📋 Affected Original Rows ({m.group(1)} rows)",
+        re.compile(r"^(?:📋\s*)?Etkilenen Orijinal Satırlar \((\d+) satır\)$"),
+        lambda m: f"Affected Original Rows ({m.group(1)} rows)",
     ),
     (
-        re.compile(r"^✅ Seçili Hatayı Şimdi Düzelt \((.+?) — (.+?)\)$"),
+        re.compile(r"^(?:✅\s*)?Seçili Hatayı Şimdi Düzelt \((.+?) — (.+?)\)$"),
         lambda m: (
-            f"✅ Fix Selected Error Now ("
+            f"Fix Selected Error Now ("
             f"{ {'Yanlış tarih formatları': 'Wrong date formats', 'Hatalı e-posta adresleri': 'Invalid e-mail addresses', 'Geçersiz telefon numaraları': 'Invalid phone numbers', 'Yinelenen müşteri kayıtları': 'Duplicate customer records', 'Negatif stok miktarları': 'Negative stock quantities', 'Beklenmeyen fiyat değerleri': 'Unexpected price values', 'Eksik zorunlu alanlar': 'Missing mandatory fields', 'Tutarsız kategoriler': 'Inconsistent categories', 'Sayısal sütunlarda metin değerleri': 'Text values in numeric columns', 'Aykırı değerler': 'Outliers', 'Bozuk sütun isimleri': 'Broken column names', 'Veri tipi uyumsuzlukları': 'Data type mismatches', 'Mantıksal tutarsızlıklar': 'Logical inconsistencies'}.get(m.group(1), m.group(1)) } — "
             f"{'(Entire Table)' if m.group(2) == '(Tüm Tablo)' else m.group(2)})"
         ),
@@ -933,8 +933,8 @@ REGEX_PATTERNS: list[tuple[re.Pattern, object]] = [
         lambda m: f"Showing first {m.group(1)} rows for performance ({m.group(2)} total).",
     ),
     (
-        re.compile(r"^🔎 ([\d.,]+) eşleşen satır bulundu\.$"),
-        lambda m: f"🔎 {m.group(1)} matching rows found.",
+        re.compile(r"^(?:🔎\s*)?([\d.,]+) eşleşen satır bulundu\.$"),
+        lambda m: f"{m.group(1)} matching rows found.",
     ),
     (
         re.compile(r"^(.+?) — (\d+) kayıt$"),
@@ -949,23 +949,23 @@ REGEX_PATTERNS: list[tuple[re.Pattern, object]] = [
         lambda m: f"{m.group(1)} columns",
     ),
     (
-        re.compile(r"^📦 Tüm Raporları Tek ZIP Dosyasında İndir \(([\d.,]+ KB)\)$"),
-        lambda m: f"📦 Download All Reports as a Single ZIP ({m.group(1)})",
+        re.compile(r"^(?:📦\s*)?Tüm Raporları Tek ZIP Dosyasında İndir \(([\d.,]+ KB)\)$"),
+        lambda m: f"Download All Reports as a Single ZIP ({m.group(1)})",
     ),
     (
-        re.compile(r"^📦 Tüm Toplu İşlem Çıktılarını Tek ZIP Dosyasında İndir \(([\d.,]+ KB)\)$"),
-        lambda m: f"📦 Download All Batch Outputs as a Single ZIP ({m.group(1)})",
+        re.compile(r"^(?:📦\s*)?Tüm Toplu İşlem Çıktılarını Tek ZIP Dosyasında İndir \(([\d.,]+ KB)\)$"),
+        lambda m: f"Download All Batch Outputs as a Single ZIP ({m.group(1)})",
     ),
     (
-        re.compile(r"^📥 İndir \(([\d.,]+ KB)\)$"),
-        lambda m: f"📥 Download ({m.group(1)})",
+        re.compile(r"^(?:📥\s*)?İndir \(([\d.,]+ KB)\)$"),
+        lambda m: f"Download ({m.group(1)})",
     ),
     (
-        re.compile(r"^🧠 Akıllı Sütun Algılama: (\d+) sütunda eksik/geçici başlık tespit edildi \((\d+) yüksek güvenli tahmin, (\d+) onay bekleyen, (\d+) bilinmeyen\)$"),
-        lambda m: f"🧠 Smart Column Detection: {m.group(1)} missing/placeholder headers detected ({m.group(2)} high-confidence, {m.group(3)} awaiting approval, {m.group(4)} unknown)",
+        re.compile(r"^(?:🧠\s*)?Akıllı Sütun Algılama: (\d+) sütunda eksik/geçici başlık tespit edildi \((\d+) yüksek güvenli tahmin, (\d+) onay bekleyen, (\d+) bilinmeyen\)$"),
+        lambda m: f"Smart Column Detection: {m.group(1)} missing/placeholder headers detected ({m.group(2)} high-confidence, {m.group(3)} awaiting approval, {m.group(4)} unknown)",
     ),
     (
-        re.compile(r"^🔒 Yerel Güvenli İşleme • (\d+) Tablo Açık$"),
-        lambda m: f"🔒 Local Secure Processing • {m.group(1)} Tables Open",
+        re.compile(r"^(?:🔒\s*)?Yerel Güvenli İşleme • (\d+) Tablo Açık$"),
+        lambda m: f"Local Secure Processing • {m.group(1)} Tables Open",
     ),
 ]

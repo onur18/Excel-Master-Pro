@@ -25,7 +25,7 @@ def _render_statistical_analysis() -> None:
     if an.sampled:
         st.info("Büyük veri modu: ağır istatistikler temsili örneklem üzerinden hesaplandı.")
 
-    t1, t2, t3, t4 = st.tabs(["📑 Sütun Profili", "🔢 Sayısal Özet", "🔗 Korelasyon Matrisi", "🧪 Normallik & Dağılım Testi"])
+    t1, t2, t3, t4 = st.tabs(["Sütun Profili", "Sayısal Özet", "Korelasyon Matrisi", "Normallik & Dağılım Testi"])
 
     with t1:
         col = st.selectbox("İncelenecek sütun", list(df.columns), key=f"an_col_{key}")
@@ -62,7 +62,7 @@ def _render_statistical_analysis() -> None:
         with st.expander("Metin Raporu Önizlemesi"):
             st.code(column_report_text(p))
         st.download_button(
-            "📥 Tüm Sütun Profillerini İndir (TXT)",
+            "Tüm Sütun Profillerini İndir (TXT)",
             "\n\n".join(column_report_text(q) for q in an.profiles.values()).encode("utf-8"),
             "sutun_raporlari.txt",
             "text/plain",
@@ -165,9 +165,9 @@ def render() -> None:
         "İstatistiksel analiz, korelasyon testleri, güvenli formül motoru, pivot tablo, DuckDB SQL sorguları ve iki dosya karşılaştırma araçları.",
     )
     m1, m2, m3 = st.tabs([
-        "📐 İstatistiksel Analiz & Korelasyon",
-        "🛠️ Veri Düzenleme, Formül, Pivot & SQL",
-        "⚖️ İki Dosya Karşılaştırma",
+        "İstatistiksel Analiz & Korelasyon",
+        "Veri Düzenleme, Formül, Pivot & SQL",
+        "İki Dosya Karşılaştırma",
     ])
     with m1:
         _render_statistical_analysis()

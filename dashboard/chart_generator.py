@@ -46,31 +46,31 @@ def _style(fig: go.Figure, height: int = 360) -> go.Figure:
         template="plotly_dark",
         height=height,
         paper_bgcolor="rgba(0,0,0,0)",
-        plot_bgcolor="rgba(16, 29, 51, 0.52)",
-        font=dict(family="Inter, 'Segoe UI', system-ui, sans-serif", color=P["text"], size=12),
+        plot_bgcolor="#111114",
+        font=dict(family="Inter, 'Segoe UI', system-ui, sans-serif", color="#FAFAFA", size=12),
         margin=dict(l=38, r=22, t=28, b=38),
         colorway=C,
         legend=dict(
             bgcolor="rgba(0,0,0,0)",
-            font=dict(size=11.5, color="#CBD5E1"),
+            font=dict(size=11.5, color="#A1A1AA"),
         ),
         hoverlabel=dict(
-            bgcolor="#0F1D35",
-            bordercolor="#3B82F6",
-            font=dict(color="#F8FAFC", size=12),
+            bgcolor="#18181B",
+            bordercolor="#27272A",
+            font=dict(color="#FAFAFA", size=12, family="'JetBrains Mono', monospace"),
         ),
     )
     fig.update_xaxes(
-        gridcolor="rgba(148, 163, 184, 0.10)",
-        linecolor="rgba(148, 163, 184, 0.18)",
+        gridcolor="#1C1C20",
+        linecolor="#222226",
         zeroline=False,
-        tickfont=dict(color="#94A3B8", size=11),
+        tickfont=dict(color="#8E8E93", size=11, family="'JetBrains Mono', monospace"),
     )
     fig.update_yaxes(
-        gridcolor="rgba(148, 163, 184, 0.10)",
-        linecolor="rgba(148, 163, 184, 0.18)",
+        gridcolor="#1C1C20",
+        linecolor="#222226",
         zeroline=False,
-        tickfont=dict(color="#94A3B8", size=11),
+        tickfont=dict(color="#8E8E93", size=11, family="'JetBrains Mono', monospace"),
     )
     return fig
 
@@ -139,20 +139,20 @@ def make_quality_gauge(score: float, grade: str, prev_score: float | None = None
     ind_kw = dict(
         mode=mode,
         value=float(score),
-        number=dict(suffix=f"  ({grade})", font=dict(size=30, color="#F8FAFC", family="Inter, sans-serif")),
+        number=dict(suffix=f"  ({grade})", font=dict(size=28, color="#FAFAFA", family="'JetBrains Mono', monospace")),
         gauge=dict(
-            axis=dict(range=[0, 100], tickwidth=1, tickcolor="#334155", tickvals=[0, 50, 65, 80, 90, 100]),
-            bar=dict(color=bar_color, thickness=0.34),
-            bgcolor="rgba(15, 23, 42, 0.7)",
+            axis=dict(range=[0, 100], tickwidth=1, tickcolor="#27272A", tickvals=[0, 50, 65, 80, 90, 100]),
+            bar=dict(color=bar_color, thickness=0.30),
+            bgcolor="#111114",
             borderwidth=1,
-            bordercolor="rgba(59, 130, 246, 0.2)",
+            bordercolor="#222226",
             steps=[
-                dict(range=[0, 50], color="rgba(239, 68, 68, 0.22)"),
-                dict(range=[50, 65], color="rgba(245, 158, 11, 0.22)"),
-                dict(range=[65, 80], color="rgba(6, 182, 212, 0.22)"),
-                dict(range=[80, 100], color="rgba(16, 185, 129, 0.24)"),
+                dict(range=[0, 50], color="rgba(239, 68, 68, 0.14)"),
+                dict(range=[50, 65], color="rgba(245, 158, 11, 0.14)"),
+                dict(range=[65, 80], color="rgba(161, 161, 170, 0.14)"),
+                dict(range=[80, 100], color="rgba(16, 185, 129, 0.16)"),
             ],
-            threshold=dict(line=dict(color="#22D3EE", width=3), thickness=0.8, value=float(score)),
+            threshold=dict(line=dict(color="#FAFAFA", width=2), thickness=0.8, value=float(score)),
         ),
     )
     if mode.endswith("delta"):
@@ -165,10 +165,10 @@ def make_quality_gauge(score: float, grade: str, prev_score: float | None = None
     fig = go.Figure(go.Indicator(**ind_kw))
     fig.update_layout(
         template="plotly_dark",
-        height=240,
+        height=230,
         margin=dict(l=24, r=24, t=22, b=10),
         paper_bgcolor="rgba(0,0,0,0)",
-        font=dict(family="Inter, 'Segoe UI', sans-serif", color="#F1F5F9"),
+        font=dict(family="Inter, 'Segoe UI', sans-serif", color="#FAFAFA"),
     )
     return fig
 

@@ -109,8 +109,8 @@ def dashboard_to_html(d: Dashboard, source_name: str = "", *, error_report=None,
             cat_title = _t("Kategori Özeti")
         bento_html = (
             f'<div class="bento">'
-            f'<div class="panel"><h3>{_t("✨ Akıllı Analiz Yorumları")}</h3>{ins_rows}</div>'
-            f'<div class="panel"><h3>📌 {cat_title}</h3>{cat_rows}</div>'
+            f'<div class="panel"><h3>{_t("Akıllı Analiz Yorumları")}</h3>{ins_rows}</div>'
+            f'<div class="panel"><h3>{cat_title}</h3>{cat_rows}</div>'
             f'</div>'
         )
 
@@ -126,7 +126,7 @@ def dashboard_to_html(d: Dashboard, source_name: str = "", *, error_report=None,
             f'<div class="card"><h3>{html.escape(c.title)}</h3>'
             f'<div class="d">{html.escape(c.description)}</div>'
             f'{div}'
-            f'<div class="ins">💡 {html.escape(c.insight)}</div></div>'
+            f'<div class="ins">{html.escape(c.insight)}</div></div>'
         )
 
     err_html = ""
@@ -146,12 +146,12 @@ def dashboard_to_html(d: Dashboard, source_name: str = "", *, error_report=None,
             else "<tr><th>Önem</th><th>Hata Türü</th><th>Sütun</th><th>Kayıt</th><th>Önerilen Çözüm</th><th>Güven</th></tr>"
         )
         err_html = (
-            f'<div class="panel" style="margin-top:6px"><h3>{_t("🛡️ Tespit Edilen Veri Kalitesi Uyarıları")}</h3>'
+            f'<div class="panel" style="margin-top:6px"><h3>{_t("Tespit Edilen Veri Kalitesi Uyarıları")}</h3>'
             f'<table class="gov"><thead>{hdr_row}</thead>'
             f'<tbody>{trs}</tbody></table></div>'
         )
 
-    notes = "".join(f"<p style='color:#94A3B8;font-size:13px'>ℹ️ {html.escape(n)}</p>" for n in d.notes)
+    notes = "".join(f"<p style='color:#94A3B8;font-size:13px'>{html.escape(n)}</p>" for n in d.notes)
     src_lbl = "Source" if is_en else "Kaynak"
     pill_lbl = "Interactive BI Dashboard" if is_en else "İnteraktif BI Dashboard"
     foot_lbl = "Data processed securely in your local environment." if is_en else "Veriler yerel ortamda güvenle işlenmiştir."

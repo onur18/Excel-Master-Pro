@@ -8,6 +8,7 @@ import streamlit as st
 import config
 from dashboard.chart_generator import make_quality_gauge
 from ui.common import (
+    SVG_ICONS,
     kpi_cards,
     load_sample_dataset,
     navigate_to,
@@ -31,29 +32,14 @@ from utils.validators import safe_filename
 
 
 def _render_onboarding() -> None:
-    st.markdown(
-        f'<div class="hero">'
-        f'<h1>📊 {config.APP_NAME} — Kurumsal Veri Zekâsı Platformu</h1>'
-        f'<p>Karmaşık Excel, CSV ve Parquet dosyalarınızı otomatik analiz edin; kaydırılmış/eksik başlıkları ve '
-        f'13 farklı iş kuralı hatasını tespit edin, onay kontrollü motorla güvenle temizleyin ve tek tuşla '
-        f'müşteriye teslim edilebilir PDF & İnteraktif HTML raporlar üretin.</p>'
-        f'</div>',
-        unsafe_allow_html=True,
-    )
-
-    c_up, c_demo = st.columns([1.45, 1.0])
+    c_up, c_demo = st.columns([1.55, 1.0], gap="large")
     with c_up:
-        st.markdown(
-            '<div class="card"><h4>📤 Veri Dosyanızı Yükleyin</h4>'
-            '<p>XLSX, XLS, XLSM, CSV, TSV, ODS, TXT, JSON ve Parquet desteklenir. '
-            'Orijinal dosyanız değiştirilmeden yerel kasada yedeklenir; veriler asla dış ağa çıkmaz.</p></div>',
-            unsafe_allow_html=True,
-        )
         exts = sorted(e.lstrip(".") for e in config.SUPPORTED_EXTENSIONS)
         files = st.file_uploader(
-            "Dosyaları buraya sürükleyip bırakın veya seçin",
+            "Veri Dosyanızı Yükleyin",
             type=exts,
             accept_multiple_files=True,
+            help="XLSX, XLS, XLSM, CSV, TSV, ODS, TXT, JSON ve Parquet desteklenir.",
             key="overview_uploader",
         )
         done = st.session_state.setdefault("processed_uploads", set())
@@ -77,13 +63,12 @@ def _render_onboarding() -> None:
 
     with c_demo:
         st.markdown(
-            '<div class="card"><h4>⚡ Hızlı Başlangıç & Toplu İşlem</h4>'
-            '<p>Platformun tüm BI panellerini, Hata Dedektörünü, Akıllı Sütun Algılamayı ve PDF raporlamayı '
-            'gerçekçi kurumsal satış verisiyle anında deneyimleyin.</p></div>',
+            f'<div class="card"><h4>{html.escape(i18n.t("Hızlı Başlangıç & Toplu İşlem"))}</h4>'
+            f'<p>{html.escape(i18n.t("Platformun tüm BI panellerini, Hata Dedektörünü, Akıllı Sütun Algılamayı ve PDF raporlamayı gerçekçi kurumsal satış verisiyle anında deneyimleyin."))}</p></div>',
             unsafe_allow_html=True,
         )
         st.button(
-            "🚀 Örnek satış verisini yükle",
+            "Örnek satış verisini yükle",
             type="primary",
             width="stretch",
             on_click=load_sample_dataset,
@@ -91,23 +76,28 @@ def _render_onboarding() -> None:
         )
         st.write("")
         st.button(
-            "📦 Çoklu Excel Toplu İşlem Modülünü Aç",
+            "Çoklu Excel Toplu İşlem Modülünü Aç",
             width="stretch",
             on_click=navigate_to("Toplu İşlem"),
             key="overview_batch_btn",
         )
 
     st.write("")
-    f1, f2, f3, f4 = st.columns(4)
     features = [
-        ("🧠 Akıllı Sütun Algılama", "Kaydırılmış ve çok satırlı başlıkları çözer; isimsiz sütunları içerikten güven puanıyla tahmin eder."),
-        ("🛡️ 13 Kural Hata Dedektörü", "Tarih, e-posta, telefon, negatif stok, fiyat, kategori ve mantıksal çelişkileri önem derecesiyle yakalar."),
-        ("🧹 Güvenli Otomatik Temizleme", "Orijinal dosyayı korur; silinen satırları ve eski hücre değerlerini karantinada saklar, geri alma sunar."),
-        ("📑 Tek Tuş Müşteri Raporu", "12 bölümlü Türkçe PDF analiz raporu, interaktif BI HTML dashboard ve biçimli Excel paketini ZIP olarak üretir."),
+        ("columns", "Akıllı Sütun Algılama", "Kaydırılmış ve çok satırlı başlıkları çözer; isimsiz sütunları içerikten güven puanıyla tahmin eder."),
+        ("alert", "13 Kural Hata Dedektörü", "Tarih, e-posta, telefon, negatif stok, fiyat, kategori ve mantıksal çelişkileri önem derecesiyle yakalar."),
+        ("spark", "Güvenli Otomatik Temizleme", "Orijinal dosyayı korur; silinen satırları ve eski hücre değerlerini karantinada saklar, geri alma sunar."),
+        ("file", "Tek Tuş Müşteri Raporu", "12 bölümlü PDF analiz raporu, interaktif BI HTML dashboard ve biçimli Excel paketini ZIP olarak üretir."),
     ]
-    for col, (title, desc) in zip((f1, f2, f3, f4), features):
-        with col:
-            st.markdown(f'<div class="card"><h4>{title}</h4><p>{desc}</p></div>', unsafe_allow_html=True)
+    cards_html = []
+    for icon_key, title, desc in features:
+        cards_html.append(
+            f'<div class="cap-card">'
+            f'<div class="cap-top">{SVG_ICONS[icon_key]}<span>{html.escape(i18n.t(title))}</span></div>'
+            f'<p>{html.escape(i18n.t(desc))}</p>'
+            f'</div>'
+        )
+    st.markdown(f'<div class="cap-grid">{"".join(cards_html)}</div>', unsafe_allow_html=True)
 
 
 def render() -> None:
@@ -129,7 +119,7 @@ def render() -> None:
     # Okuma uyarıları (birleştirilmiş hücre, kaydırılmış/çoklu başlık vb.)
     warns = src.get("warnings", [])
     if warns:
-        with st.expander(f"ℹ️ Dosya Yapısı ve Okuma Notları ({len(warns)} bildirim)", expanded=False):
+        with st.expander(f"Dosya Yapısı ve Okuma Notları ({len(warns)} bildirim)", expanded=False):
             for wmsg in warns:
                 st.warning(wmsg)
 
@@ -150,7 +140,7 @@ def render() -> None:
 
     with b1:
         st.markdown(
-            '<div class="section-hdr"><h3>🎯 Veri Kalite Puanı</h3><span>0–100 Endeks</span></div>',
+            '<div class="section-hdr"><h3>Veri Kalite Puanı</h3><span>0–100 Endeks</span></div>',
             unsafe_allow_html=True,
         )
         prev_sc = orig_an.quality["score"] if orig_an is not None else None
@@ -170,7 +160,7 @@ def render() -> None:
         if comp_bars:
             st.markdown("".join(comp_bars), unsafe_allow_html=True)
         st.button(
-            "🔎 Veri Kalitesi Detayları",
+            "Veri Kalitesi Detayları",
             key="ov_goto_quality",
             width="stretch",
             on_click=navigate_to("Veri Kalitesi"),
@@ -178,7 +168,7 @@ def render() -> None:
 
     with b2:
         st.markdown(
-            '<div class="section-hdr"><h3>💡 Akıllı Analiz Yorumları</h3><span>Gerçek Veriye Dayalı</span></div>',
+            '<div class="section-hdr"><h3>Akıllı Analiz Yorumları</h3><span>Gerçek Veriye Dayalı</span></div>',
             unsafe_allow_html=True,
         )
         ins_html = "".join(
@@ -190,13 +180,13 @@ def render() -> None:
 
         ac1, ac2 = st.columns(2)
         ac1.button(
-            f"🛡️ Hataları İncele ({err_rep.total_groups})",
+            f"Hataları İncele ({err_rep.total_groups})",
             key="ov_goto_errors",
             width="stretch",
             on_click=navigate_to("Hata Dedektörü"),
         )
         ac2.button(
-            "🧹 Otomatik Temizleme",
+            "Otomatik Temizleme",
             key="ov_goto_clean",
             type="primary",
             width="stretch",
@@ -208,7 +198,7 @@ def render() -> None:
             cat_col = d.top_categories[0]["column"]
             cat_metric = d.top_categories[0]["metric"]
             st.markdown(
-                f'<div class="section-hdr"><h3>🏆 Öne Çıkan {html.escape(cat_col)}</h3>'
+                f'<div class="section-hdr"><h3>Öne Çıkan {html.escape(cat_col)}</h3>'
                 f'<span>{html.escape(cat_metric)} Payı</span></div>',
                 unsafe_allow_html=True,
             )
@@ -223,7 +213,7 @@ def render() -> None:
             st.markdown(f'<div class="card" style="padding:15px 17px">{bars_html}</div>', unsafe_allow_html=True)
         else:
             st.markdown(
-                '<div class="section-hdr"><h3>📐 Veri Yapısı Özeti</h3><span>Sütun Türleri</span></div>',
+                '<div class="section-hdr"><h3>Veri Yapısı Özeti</h3><span>Sütun Türleri</span></div>',
                 unsafe_allow_html=True,
             )
             tc = an.overview.get("type_counts", {})
@@ -239,13 +229,13 @@ def render() -> None:
 
         st.markdown(
             '<div class="card" style="padding:14px 16px;border-color:rgba(34,211,238,.35)">'
-            '<h4>📑 Yönetici Rapor Paketi</h4>'
+            '<h4>Yönetici Rapor Paketi</h4>'
             '<p style="margin-bottom:4px">PDF analiz raporu, interaktif HTML, temiz Excel ve kalite karnesini tek pakette üretin.</p>'
             '</div>',
             unsafe_allow_html=True,
         )
         st.button(
-            "🚀 Profesyonel Rapor Oluştur",
+            "Profesyonel Rapor Oluştur",
             key="ov_build_report",
             type="primary",
             width="stretch",
@@ -255,26 +245,26 @@ def render() -> None:
     # 3. İKİ SÜTUNLU DENGELİ AKILLI GRAFİK ALANI (En Önemli Grafikler Üstte)
     if d.charts:
         st.markdown(
-            f'<div class="section-hdr"><h3>📊 Öncelikli Analitik Grafikler</h3>'
+            f'<div class="section-hdr"><h3>Öncelikli Analitik Grafikler</h3>'
             f'<span>Veri türüne göre otomatik seçilen ilk {min(6, len(d.charts))} grafik (toplam {len(d.charts)})</span></div>',
             unsafe_allow_html=True,
         )
         render_chart_grid(d.charts[:6], key_prefix=f"ov_{key}_{ver}", cols_n=2)
         if len(d.charts) > 6:
             st.button(
-                f"📈 Tüm Grafikleri ve Özel Grafik Stüdyosunu Aç ({len(d.charts)} Grafik)",
+                f"Tüm Grafikleri ve Özel Grafik Stüdyosunu Aç ({len(d.charts)} Grafik)",
                 key="ov_all_charts",
                 on_click=navigate_to("Grafikler"),
             )
 
     # 4. SON TESPİT EDİLEN VERİ KALİTESİ VE YÖNETİŞİM UYARILARI TABLOSU
     st.markdown(
-        '<div class="section-hdr"><h3>🛡️ Veri Kalitesi ve Hata Dedektörü Uyarıları</h3>'
+        '<div class="section-hdr"><h3>Veri Kalitesi ve Hata Dedektörü Uyarıları</h3>'
         '<span>Önem Derecesine Göre Sıralı</span></div>',
         unsafe_allow_html=True,
     )
     if not err_rep.errors:
-        st.success("✅ Veri setinde aktif hata veya iş kuralı ihlali tespit edilmedi.")
+        st.success("Veri setinde aktif hata veya iş kuralı ihlali tespit edilmedi.")
     else:
         trs = []
         for e in err_rep.errors[:8]:

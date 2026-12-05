@@ -23,7 +23,7 @@ def _commit(key: str, new_df: pd.DataFrame, op: str, detail: str, affected: int 
         r.insert(0, "Silinme_Nedeni", op)
         w.removed[key] = pd.concat([w.removed[key], r], ignore_index=True, sort=False)
     history.record(op, w.sources[key].get("file", key), detail, before, len(new_df))
-    st.session_state["edit_msg"] = f"✅ {detail}"
+    st.session_state["edit_msg"] = detail
     st.rerun()
 
 
@@ -37,7 +37,7 @@ def _save_as_new(name: str, df: pd.DataFrame, origin: str) -> None:
     w.add(key, df, {"file": "(oluşturuldu)", "sheet": key, "method": origin, "warnings": [], "backup": ""})
     w.logs[key].add("tablo_oluştur", "", f"{origin} ile oluşturuldu ({len(df)} satır)", len(df), "düzenleme")
     history.record("Yeni tablo", key, f"{origin}: {len(df)} satır × {df.shape[1]} sütun", 0, len(df))
-    st.session_state["edit_msg"] = f"✅ '{key}' adlı yeni tablo çalışma alanına eklendi ve aktif yapıldı."
+    st.session_state["edit_msg"] = f"'{key}' adlı yeni tablo çalışma alanına eklendi ve aktif yapıldı."
     st.rerun()
 
 
@@ -63,18 +63,18 @@ def render(embedded: bool = False) -> None:
     top1, top2, top3 = st.columns([1, 1, 4])
     top1.metric("Satır", fmt_int(len(df)))
     top2.metric("Sütun", fmt_int(df.shape[1]))
-    top3.button("↩️ Son düzenlemeyi geri al", disabled=not w.undo.get(key), on_click=_undo_edit, key=f"undo_ed_{key}")
+    top3.button("Son düzenlemeyi geri al", disabled=not w.undo.get(key), on_click=_undo_edit, key=f"undo_ed_{key}")
 
     tabs = st.tabs([
-        "🧱 Sütunlar",
-        "➕ Formül / Yeni Sütun",
-        "🔎 Filtre",
-        "↕️ Sırala",
-        "👥 Grupla",
-        "🧮 Pivot",
-        "🔗 Birleştir",
-        "🦆 SQL",
-        "✏️ Hücre Düzenle",
+        "Sütunlar",
+        "Formül / Yeni Sütun",
+        "Filtre",
+        "Sırala",
+        "Grupla",
+        "Pivot",
+        "Birleştir",
+        "SQL",
+        "Hücre Düzenle",
     ])
 
     # ------------------------------------------------------------ sütunlar
@@ -273,7 +273,7 @@ def render(embedded: bool = False) -> None:
             except T.TransformError as e:
                 st.error(str(e))
         else:
-            st.info("En az 2 tablo seçin. Başka dosyaları üst alandaki **📂 Dosya Yükle / Değiştir** bölümünden ekleyebilirsiniz.")
+            st.info("En az 2 tablo seçin. Başka dosyaları üst alandaki **Dosya Yükle** bölümünden ekleyebilirsiniz.")
 
     # ------------------------------------------------------------ SQL
     with tabs[7]:

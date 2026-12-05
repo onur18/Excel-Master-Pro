@@ -32,12 +32,12 @@ def render() -> None:
     kpi_cards(dash.kpis)
 
     tabs = st.tabs([
-        "🧹 Temizleme Önerileri",
-        "⚠️ Hatalı Hücreler",
-        "📈 Aykırı Değerler",
-        "🔗 Benzer / Bozuk Sütunlar",
-        "🧱 Veri Bütünlüğü",
-        "🧾 İşlem Günlüğü",
+        "Temizleme Önerileri",
+        "Hatalı Hücreler",
+        "Aykırı Değerler",
+        "Benzer / Bozuk Sütunlar",
+        "Veri Bütünlüğü",
+        "İşlem Günlüğü",
     ])
 
     # ---------------------------------------------------------------- öneriler
@@ -50,12 +50,12 @@ def render() -> None:
                 cache[key] = (ver, engine.suggest(df, an.types))
         sugs = cache[key][1]
         if not sugs:
-            st.success("🎉 Otomatik temizleme önerisi bulunmadı; tablo temiz ve standart durumda.")
+            st.success("Otomatik temizleme önerisi bulunmadı; tablo temiz ve standart durumda.")
         else:
             st.caption(
-                "✅ Yeşil: yüksek güvenli ve veri silmeyen işlemler (önceden seçili) • "
-                "⚠️ Sarı: düşük/orta güvenli öneri • "
-                "🛑 Kırmızı: veri siler veya üzerine yazar, açık onayınız gerekir."
+                "Yeşil: yüksek güvenli ve veri silmeyen işlemler (önceden seçili) • "
+                "Sarı: düşük/orta güvenli öneri • "
+                "Kırmızı: veri siler veya üzerine yazar, açık onayınız gerekir."
             )
 
             def _select_safe(sugs_list=sugs, k_prefix=f"sg_{key}_{ver}_"):
@@ -70,7 +70,7 @@ def render() -> None:
             cA.button("Güvenli olanları seç", on_click=_select_safe, width="stretch")
             cB.button("Seçimi temizle", on_click=_clear_sel, width="stretch")
             cC.button(
-                "🛡️ Hata Dedektöründe Satır Bazlı İncele",
+                "Hata Dedektöründe Satır Bazlı İncele",
                 on_click=navigate_to("Hata Dedektörü"),
                 width="stretch",
             )
@@ -133,14 +133,14 @@ def render() -> None:
 
             act1, act2 = st.columns([1.8, 1.4])
             act1.button(
-                "▶️ Seçili işlemleri uygula",
+                "Seçili işlemleri uygula",
                 type="primary",
                 disabled=not chosen,
                 on_click=_apply_selected,
                 width="stretch",
             )
             act2.button(
-                "📑 Temizleme Sonrası Rapor Oluştur",
+                "Temizleme Sonrası Rapor Oluştur",
                 on_click=navigate_to("Raporlama", auto_build_report=True),
                 width="stretch",
             )
@@ -165,16 +165,16 @@ def render() -> None:
             st.session_state.pop("last_clean", None)
 
         c1, c2 = st.columns(2)
-        c1.button("↩️ Son işlemi geri al", disabled=not w.undo.get(key), on_click=_do_undo)
+        c1.button("Son işlemi geri al", disabled=not w.undo.get(key), on_click=_do_undo)
         with c2:
             ok = st.checkbox("Orijinal haline dönmeyi onaylıyorum", key=f"reset_ok_{key}")
-            st.button("♻️ Orijinale döndür", disabled=not ok, on_click=_do_reset)
+            st.button("Orijinale döndür", disabled=not ok, on_click=_do_reset)
 
         if len(w.removed[key]):
-            with st.expander(f"🗑️ Karantina: silinen satırlar ({len(w.removed[key])})"):
+            with st.expander(f"Karantina: silinen satırlar ({len(w.removed[key])})"):
                 show_df(w.removed[key], 240)
         if len(w.lost[key]):
-            with st.expander(f"📦 Karantina: değiştirilen hücrelerin eski değerleri ({len(w.lost[key])})"):
+            with st.expander(f"Karantina: değiştirilen hücrelerin eski değerleri ({len(w.lost[key])})"):
                 show_df(w.lost[key], 240)
 
     # ---------------------------------------------------------------- hatalı hücreler

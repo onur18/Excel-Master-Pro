@@ -64,9 +64,9 @@ def render() -> None:
         with st.spinner(f"{f.name} işleniyor..."):
             out = ingest_path(path, f.name)
         if out["result"].ok:
-            st.success(f"✅ {f.name}: {len(out['keys'])} tablo yüklendi.")
+            st.success(f"{f.name}: {len(out['keys'])} tablo yüklendi.")
         elif out["result"].errors:
-            st.error(f"❌ {f.name} okunamadı.")
+            st.error(f"{f.name} okunamadı.")
 
     results = st.session_state.get("read_results", {})
     if not results:
@@ -76,7 +76,7 @@ def render() -> None:
 
     st.subheader("Yükleme raporu")
     for name, res in results.items():
-        icon = "✅" if res.ok else "❌" if res.errors else "⚠️"
+        icon = "[OK]" if res.ok else "[HATA]" if res.errors else "[UYARI]"
         with st.expander(f"{icon} {name} — {len(res.sheets)} tablo • {format_bytes(res.meta.get('size_bytes', 0))} • yöntem: {res.method or '-'}",
                          expanded=bool(res.errors) or len(results) == 1):
             for e in res.errors:
@@ -87,14 +87,14 @@ def render() -> None:
             for wmsg in res.warnings:
                 st.warning(wmsg)
             if res.meta.get("macros"):
-                st.info("🛡️ Dosyadaki makrolar **çalıştırılmadı**.")
+                st.info("Dosyadaki makrolar **çalıştırılmadı**.")
             meta_bits = [f"{k}: {v}" for k, v in res.meta.items() if k in ("encoding", "delimiter")]
             if meta_bits:
                 st.caption(" • ".join(meta_bits))
             if res.sampled:
                 st.warning("Dosya çok büyük olduğu için kısmen yüklendi (bellek koruması).")
             for t in res.meta.get("tables", []):
-                st.caption(f"📄 {t['table']}: {fmt_int(t['rows'])} satır × {t['cols']} sütun • başlık satırı: {t['header_row'] or 'yok (otomatik adlandırıldı)'}")
+                st.caption(f"{t['table']}: {fmt_int(t['rows'])} satır × {t['cols']} sütun • başlık satırı: {t['header_row'] or 'yok (otomatik adlandırıldı)'}")
             if res.empty and not res.errors:
                 st.info("Dosyada işlenebilir veri bulunamadı.")
 
@@ -109,7 +109,7 @@ def render() -> None:
         c2.metric("Sütun", fmt_int(df.shape[1]))
         c3.metric("Bellek", f"{df.memory_usage(deep=False).sum() / 1024 / 1024:.1f} MB")
         show_df(df.head(50), height=260)
-        with st.expander("🛠️ Başlık satırı yanlış algılandıysa düzelt"):
+        with st.expander("Başlık satırı yanlış algılandıysa düzelt"):
             st.caption("Başlık satırını yanlış buldu mu? Aşağıdaki işlemlerle düzeltin (geri alınabilir).")
             col_a, col_b = st.columns(2)
             with col_a:
@@ -128,7 +128,7 @@ def render() -> None:
                     w.update(key, demote_header_to_row(df), "Başlık veriye çevrildi")
                     w.logs[key].add("başlık_indir", "", "Başlık ilk veri satırı yapıldı", 1, "düzenleme")
                     st.rerun()
-        with st.expander("🗑️ Tabloyu çalışma alanından kaldır"):
+        with st.expander("Tabloyu çalışma alanından kaldır"):
             ok = st.checkbox("Bu tabloyu kaldırmak istediğimi onaylıyorum (orijinal dosya yedeği korunur)", key="rm_ok")
             if st.button("Tabloyu kaldır", disabled=not ok):
                 w.remove(key)

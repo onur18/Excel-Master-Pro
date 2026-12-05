@@ -21,7 +21,7 @@ def render(embedded: bool = False) -> None:
             "İki tabloyu karşılaştırın: ortak sütunlar, farklı/eksik kayıtlar ve değişen hücreler. Fark raporu Excel olarak indirilebilir.",
         )
     w = ws()
-    with st.expander("➕ Karşılaştırma için ek dosya yükle"):
+    with st.expander("Karşılaştırma için ek dosya yükle"):
         f = st.file_uploader(
             "Dosya",
             key="cmp_upl",
@@ -40,7 +40,7 @@ def render(embedded: bool = False) -> None:
 
     keys = list(w.tables)
     if len(keys) < 2:
-        st.info("Karşılaştırma için en az 2 tablo gerekir. Yukarıdan veya üst alandaki **📂 Dosya Yükle / Değiştir** bölümünden ikinci bir dosya yükleyin.")
+        st.info("Karşılaştırma için en az 2 tablo gerekir. Yukarıdan veya üst alandaki **Dosya Yükle** bölümünden ikinci bir dosya yükleyin.")
         return
     c1, c2 = st.columns(2)
     ka = c1.selectbox("Tablo A (referans)", keys, index=0, key="cmp_ka")
@@ -63,8 +63,8 @@ def render(embedded: bool = False) -> None:
         help="Her kaydı benzersiz tanımlayan sütun (ör. Sipariş No). Boş bırakılırsa tüm sütunların birebir eşleşmesine bakılır.",
     )
     if sug:
-        st.caption(f"💡 Önerilen anahtar: {sug[0]} (her iki tabloda da benzersiz)")
-    if st.button("🔍 Karşılaştır", type="primary"):
+        st.caption(f"Önerilen anahtar: {sug[0]} (her iki tabloda da benzersiz)")
+    if st.button("Karşılaştır", type="primary"):
         try:
             with st.spinner("Karşılaştırılıyor..."):
                 res = compare_dataframes(A, B, key_cols or None, ka.split(" › ")[0][:20], kb.split(" › ")[0][:20])
@@ -125,7 +125,7 @@ def render(embedded: bool = False) -> None:
         st.write("**Yalnız B'de olan sütunlar:**", ", ".join(map(str, res.only_in_b_columns)) or "—")
     with t5:
         st.download_button(
-            "📥 Fark Raporunu İndir (Excel)",
+            "Fark Raporunu İndir (Excel)",
             diff_report_bytes(res),
             "fark_raporu.xlsx",
             "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",

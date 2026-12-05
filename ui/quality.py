@@ -117,7 +117,7 @@ def render() -> None:
     c_left, c_right = st.columns([1.0, 1.45])
     with c_left:
         st.markdown(
-            '<div class="section-hdr"><h3>🏅 Genel Kalite Endeksi</h3><span>A–F Derecelendirme</span></div>',
+            '<div class="section-hdr"><h3>Genel Kalite Endeksi</h3><span>A–F Derecelendirme</span></div>',
             unsafe_allow_html=True,
         )
         prev_sc = orig_an.quality["score"] if orig_an is not None else None
@@ -128,12 +128,12 @@ def render() -> None:
             config={"displayModeBar": False},
         )
         b1, b2 = st.columns(2)
-        b1.button("🛡️ Hata Dedektörü", width="stretch", on_click=navigate_to("Hata Dedektörü"), key="qual_to_err")
-        b2.button("🧹 Otomatik Temizleme", type="primary", width="stretch", on_click=navigate_to("Otomatik Temizleme"), key="qual_to_cln")
+        b1.button("Hata Dedektörü", width="stretch", on_click=navigate_to("Hata Dedektörü"), key="qual_to_err")
+        b2.button("Otomatik Temizleme", type="primary", width="stretch", on_click=navigate_to("Otomatik Temizleme"), key="qual_to_cln")
 
     with c_right:
         st.markdown(
-            '<div class="section-hdr"><h3>📊 Kalite Puanı Bileşenleri</h3><span>Ağırlıklı Puan Kırılımı</span></div>',
+            '<div class="section-hdr"><h3>Kalite Puanı Bileşenleri</h3><span>Ağırlıklı Puan Kırılımı</span></div>',
             unsafe_allow_html=True,
         )
         comp_html = []
@@ -152,7 +152,7 @@ def render() -> None:
 
     # Orta Bölüm: Sütun × Kalite Boyutu Isı Haritası
     st.markdown(
-        '<div class="section-hdr"><h3>🗺️ Sütun × Veri Kalitesi Boyutu Isı Haritası</h3>'
+        '<div class="section-hdr"><h3>Sütun × Veri Kalitesi Boyutu Isı Haritası</h3>'
         '<span>Tamlık • Geçerlilik • Tür Uyumu • Aykırı Düzeyi • Genel Sağlık (%)</span></div>',
         unsafe_allow_html=True,
     )
@@ -161,7 +161,7 @@ def render() -> None:
         st.plotly_chart(hm_fig, width="stretch", key=f"qual_hm_{key}_{ver}", config={"displaylogo": False})
 
     # Alt Bölüm: Sekmeli Sütun Eksiklik Tablosu & Bütünlük Kontrolleri
-    t1, t2, t3 = st.tabs(["🕳️ Sütun Bazlı Eksik Veri & Sağlık Tablosu", "📉 Eksik Veri Grafiği", "🧱 Veri Bütünlüğü Bulguları"])
+    t1, t2, t3 = st.tabs(["Sütun Bazlı Eksik Veri & Sağlık Tablosu", "Eksik Veri Grafiği", "Veri Bütünlüğü Bulguları"])
 
     with t1:
         inv_by_col = an.invalid_cells.groupby("Sütun").size().to_dict() if not an.invalid_cells.empty else {}
@@ -190,10 +190,10 @@ def render() -> None:
     with t2:
         m_spec = _missing_chart(df)
         if m_spec is None:
-            st.success("🎉 Tablonun hiçbir sütununda eksik hücre bulunmuyor (%100 tamlık).")
+            st.success("Tablonun hiçbir sütununda eksik hücre bulunmuyor (%100 tamlık).")
         else:
             st.plotly_chart(m_spec.fig, width="stretch", key=f"qual_miss_fig_{key}", config={"displaylogo": False})
-            st.markdown(f'<div class="insight">💡 {html.escape(m_spec.insight)}</div>', unsafe_allow_html=True)
+            st.markdown(f'<div class="insight">{html.escape(m_spec.insight)}</div>', unsafe_allow_html=True)
 
     with t3:
         if an.integrity:
@@ -203,4 +203,4 @@ def render() -> None:
                 hide_index=True,
             )
         else:
-            st.success("✅ Çoklu sütun ve veri bütünlüğü kontrollerinde çelişki bulunmadı.")
+            st.success("Çoklu sütun ve veri bütünlüğü kontrollerinde çelişki bulunmadı.")

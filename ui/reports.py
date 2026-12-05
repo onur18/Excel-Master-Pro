@@ -196,7 +196,7 @@ def render() -> None:
 
     st.markdown(
         '<div class="card">'
-        '<h4>📦 Müşteri Teslimat Paketi İçeriği</h4>'
+        '<h4>Müşteri Teslimat Paketi İçeriği</h4>'
         '<p><b>1) Profesyonel PDF Analiz Raporu:</b> Kapak sayfası, dosya bilgileri, KPI kartları, veri kalite puanı, eksik veri analizi, '
         'hata dedektörü analizi, aykırı değer analizi, istatistiksel analiz, yüksek çözünürlüklü grafikler ve yorumları, '
         'temizleme öncesi/sonrası karşılaştırma ve genel değerlendirme.<br/>'
@@ -206,7 +206,7 @@ def render() -> None:
     )
 
     auto_trigger = bool(st.session_state.pop("auto_build_report", False))
-    clicked = st.button("🚀 Profesyonel Rapor Oluştur", type="primary", width="stretch", key="btn_pro_report")
+    clicked = st.button("Profesyonel Rapor Oluştur", type="primary", width="stretch", key="btn_pro_report")
 
     if clicked or auto_trigger:
         bar, cb = progress_ctx("Profesyonel rapor paketi hazırlanıyor...")
@@ -230,16 +230,16 @@ def render() -> None:
         return
 
     if stored[1] != ver:
-        st.warning("⚠️ Tablo rapor oluşturulduktan sonra güncellendi. En güncel veriler için **Profesyonel Rapor Oluştur** butonuna tekrar tıklayın.")
+        st.warning("Tablo rapor oluşturulduktan sonra güncellendi. En güncel veriler için **Profesyonel Rapor Oluştur** butonuna tekrar tıklayın.")
 
     res = stored[2]
     zip_payload = build_zip_bytes(res)
     base_zip = safe_filename(str(w.sources[key].get("file", "excel_master_pro")).rsplit(".", 1)[0])[:45] or "excel_master_pro"
     zip_fname = f"{base_zip}_professional_report_pack.zip" if i18n.get_lang() == "en" else f"{base_zip}_profesyonel_rapor_paketi.zip"
 
-    st.success(f"✅ Tüm profesyonel raporlar hazırlandı ve `{config.EXPORTS_DIR}` klasörüne de yedeklendi.")
+    st.success(f"Tüm profesyonel raporlar hazırlandı ve `{config.EXPORTS_DIR}` klasörüne de yedeklendi.")
     st.download_button(
-        f"📦 Tüm Raporları Tek ZIP Dosyasında İndir ({len(zip_payload) / 1024:.0f} KB)",
+        f"Tüm Raporları Tek ZIP Dosyasında İndir ({len(zip_payload) / 1024:.0f} KB)",
         zip_payload,
         zip_fname,
         "application/zip",
@@ -250,12 +250,12 @@ def render() -> None:
 
     st.write("")
     items = [
-        ("pdf", "📕 Profesyonel PDF Analiz Raporu", "12 kurumsal bölüm, kapak, grafikler, önce/sonra ve değerlendirme"),
-        ("html", "🌐 İnteraktif HTML Dashboard", "Çevrimdışı çalışan modern SaaS BI görsel analiz paneli"),
-        ("xlsx", "📗 Temizlenmiş Excel Dosyası", "Koşullu biçimli veri + kalite özeti + günlük + karantina sayfaları"),
-        ("quality", "🏅 Veri Kalite Raporu", "6 kalite bileşeni, sütun sağlığı, hata dedektörü ve bütünlük tabloları"),
-        ("ops", "🧾 İşlem Geçmişi", "Uygulanan tüm temizleme ve dönüştürme adımlarının denetim kaydı"),
-        ("csv", "📄 Güvenli CSV Çıktısı", "Formül enjeksiyonuna karşı korumalı evrensel veri çıktısı"),
+        ("pdf", "Profesyonel PDF Analiz Raporu", "12 kurumsal bölüm, kapak, grafikler, önce/sonra ve değerlendirme"),
+        ("html", "İnteraktif HTML Dashboard", "Çevrimdışı çalışan modern SaaS BI görsel analiz paneli"),
+        ("xlsx", "Temizlenmiş Excel Dosyası", "Koşullu biçimli veri + kalite özeti + günlük + karantina sayfaları"),
+        ("quality", "Veri Kalite Raporu", "6 kalite bileşeni, sütun sağlığı, hata dedektörü ve bütünlük tabloları"),
+        ("ops", "İşlem Geçmişi", "Uygulanan tüm temizleme ve dönüştürme adımlarının denetim kaydı"),
+        ("csv", "Güvenli CSV Çıktısı", "Formül enjeksiyonuna karşı korumalı evrensel veri çıktısı"),
     ]
     cols = st.columns(3)
     for i, (k, title, desc) in enumerate(items):
@@ -263,7 +263,7 @@ def render() -> None:
         with cols[i % 3]:
             st.markdown(f'<div class="card"><h4>{title}</h4><p>{desc}</p></div>', unsafe_allow_html=True)
             st.download_button(
-                f"📥 İndir ({max(1, len(data) // 1024)} KB)",
+                f"İndir ({max(1, len(data) // 1024)} KB)",
                 data,
                 name,
                 mime,
@@ -272,4 +272,4 @@ def render() -> None:
             )
 
     if int(res["_csv_changed"][1]):
-        st.info(f"🛡️ CSV güvenliği: formül enjeksiyonu riski taşıyan {res['_csv_changed'][1]} hücrenin başına `'` eklendi.")
+        st.info(f"CSV güvenliği: formül enjeksiyonu riski taşıyan {res['_csv_changed'][1]} hücrenin başına `'` eklendi.")

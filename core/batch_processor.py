@@ -26,10 +26,7 @@ from core.column_detector import canonical_column_concept, detect_all
 from core.data_analyzer import analyze
 from core.error_detector import detect_errors
 from core.file_reader import ReadResult, read_file
-from dashboard.dashboard_builder import build_dashboard
 from exporters.excel_exporter import export_excel
-from exporters.html_exporter import dashboard_to_html
-from exporters.pdf_exporter import export_pdf
 from utils.helpers import ascii_fold, make_unique, tr_lower, tr_title
 from utils.logger import get_logger
 from utils.validators import safe_filename
@@ -302,6 +299,9 @@ def run_batch_mode1(
                 xlsx_b = export_excel(cleaned_df, after_an, log_df, rem_rows, lost_cells, sheet_name=sname[:31] or "Veri")
                 batch.artifacts[f"{folder}/{safe_stem}{sub_tag}_temiz_{engine_stamp}.xlsx"] = xlsx_b
 
+                from dashboard.dashboard_builder import build_dashboard
+                from exporters.html_exporter import dashboard_to_html
+
                 dash = build_dashboard(
                     cleaned_df, after_an,
                     title=f"{disp_name} ({sname})",
@@ -314,6 +314,8 @@ def run_batch_mode1(
                 batch.artifacts[f"{folder}/{safe_stem}{sub_tag}_dashboard_{engine_stamp}.html"] = html_b
 
                 if include_pdf:
+                    from exporters.pdf_exporter import export_pdf
+
                     pdf_b = export_pdf(
                         cleaned_df, after_an, f"{disp_name} › {sname}",
                         op_log=log_df, cleaned_total=cl_total,
@@ -360,6 +362,7 @@ def run_batch_mode2(
     confirm_destructive: bool = False,
     include_pdf: bool = True,
     progress: ProgressFn | None = None,
+    include_reports: bool = True,
 ) -> BatchResult:
     """MOD 2: Kullanıcı onaylı sütun eşleştirmesi ile tabloları hizalar, Kaynak_Dosya ekler ve birleştirir."""
     t0 = time.perf_counter()
@@ -457,20 +460,26 @@ def run_batch_mode2(
         batch.artifacts[f"Birlestirilmis_Veri_{stamp}.xlsx"] = export_excel(
             merged, merged_an, sheet_name="Birleşik_Veri", extra_sheets=map_sheet
         )
-        dash = build_dashboard(
-            merged, merged_an,
-            title="Birleştirilmiş Veri Dashboard",
-            cleaned_total=batch.cleaned_records,
-            error_report=merged_err,
-        )
-        batch.artifacts[f"Birlestirilmis_Dashboard_{stamp}.html"] = dashboard_to_html(
-            dash, f"{batch.succeeded_files} Dosya Birleşimi", error_report=merged_err, analysis=merged_an
-        ).encode("utf-8")
-        if include_pdf:
-            batch.artifacts[f"Birlestirilmis_Analiz_Raporu_{stamp}.pdf"] = export_pdf(
-                merged, merged_an, f"{batch.succeeded_files} Dosya Ortak Tablo",
-                cleaned_total=batch.cleaned_records, error_report=merged_err,
+        if include_reports:
+            from dashboard.dashboard_builder import build_dashboard
+            from exporters.html_exporter import dashboard_to_html
+
+            dash = build_dashboard(
+                merged, merged_an,
+                title="Birleştirilmiş Veri Dashboard",
+                cleaned_total=batch.cleaned_records,
+                error_report=merged_err,
             )
+            batch.artifacts[f"Birlestirilmis_Dashboard_{stamp}.html"] = dashboard_to_html(
+                dash, f"{batch.succeeded_files} Dosya Birleşimi", error_report=merged_err, analysis=merged_an
+            ).encode("utf-8")
+            if include_pdf:
+                from exporters.pdf_exporter import export_pdf
+
+                batch.artifacts[f"Birlestirilmis_Analiz_Raporu_{stamp}.pdf"] = export_pdf(
+                    merged, merged_an, f"{batch.succeeded_files} Dosya Ortak Tablo",
+                    cleaned_total=batch.cleaned_records, error_report=merged_err,
+                )
 
     summ_df = batch.summary_dataframe()
     if not summ_df.empty:

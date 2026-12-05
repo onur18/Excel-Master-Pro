@@ -72,7 +72,7 @@ def _prepare_sample_batch_files() -> None:
 
 def _render_batch_summary(res: BatchResult) -> None:
     st.markdown(
-        '<div class="section-hdr"><h3>📊 Toplu İşlem Sonuç Özeti</h3>'
+        '<div class="section-hdr"><h3>Toplu İşlem Sonuç Özeti</h3>'
         '<span>Hata izolasyonlu çoklu dosya işleme raporu</span></div>',
         unsafe_allow_html=True,
     )
@@ -137,7 +137,7 @@ def _render_batch_summary(res: BatchResult) -> None:
 
     if res.failed_files > 0:
         st.warning(
-            f"⚠️ **{res.failed_files} dosyada** okuma/biçim hatası oluştu; hata izolasyonu devreye girdi ve "
+            f"**{res.failed_files} dosyada** okuma/biçim hatası oluştu; hata izolasyonu devreye girdi ve "
             f"kalan **{res.succeeded_files} dosya** kesintisiz işlendi."
         )
 
@@ -146,7 +146,7 @@ def _render_batch_summary(res: BatchResult) -> None:
         st.dataframe(summ_df, width="stretch", hide_index=True)
 
     if res.merged_df is not None:
-        with st.expander(f"🔗 Birleştirilmiş Ortak Tablo Önizlemesi ({fmt_int(len(res.merged_df))} satır × {res.merged_df.shape[1]} sütun)", expanded=True):
+        with st.expander(f"Birleştirilmiş Ortak Tablo Önizlemesi ({fmt_int(len(res.merged_df))} satır × {res.merged_df.shape[1]} sütun)", expanded=True):
             show_df(res.merged_df, height=300)
 
             def _open_merged_in_workspace(mdf=res.merged_df):
@@ -167,7 +167,7 @@ def _render_batch_summary(res: BatchResult) -> None:
                 st.session_state["nav_page"] = "Genel Bakış"
 
             st.button(
-                "📂 Birleştirilmiş Tabloyu Aktif Çalışma Alanında Aç ve Dashboard'da İncele",
+                "Birleştirilmiş Tabloyu Aktif Çalışma Alanında Aç ve Dashboard'da İncele",
                 key="batch_open_merged_ws",
                 on_click=_open_merged_in_workspace,
             )
@@ -176,7 +176,7 @@ def _render_batch_summary(res: BatchResult) -> None:
         zip_bytes = res.build_zip()
         zip_name = "toplu_islem_ayri_raporlar.zip" if res.mode == "mode1" else "toplu_islem_birlesik_rapor.zip"
         st.download_button(
-            f"📦 Tüm Toplu İşlem Çıktılarını Tek ZIP Dosyasında İndir ({len(zip_bytes) / 1024:.0f} KB)",
+            f"Tüm Toplu İşlem Çıktılarını Tek ZIP Dosyasında İndir ({len(zip_bytes) / 1024:.0f} KB)",
             zip_bytes,
             zip_name,
             "application/zip",
@@ -203,12 +203,12 @@ def render() -> None:
         )
     with c_sample:
         st.markdown(
-            '<div class="card" style="padding:13px 16px"><h4>🧪 Hızlı Çoklu Dosya Testi</h4>'
+            '<div class="card" style="padding:13px 16px"><h4>Hızlı Çoklu Dosya Testi</h4>'
             '<p>Farklı sütun adlarına (müşteri_adı / müşteri adı / Customer Name) sahip 3 örnek şube dosyasını hazırlar.</p></div>',
             unsafe_allow_html=True,
         )
         st.button(
-            "🧪 3 Örnek Şube Dosyasını Hazırla",
+            "3 Örnek Şube Dosyasını Hazırla",
             on_click=_prepare_sample_batch_files,
             width="stretch",
             key="batch_prep_demo_btn",
@@ -228,10 +228,10 @@ def render() -> None:
         ]
 
     if not file_entries:
-        st.info("📂 Başlamak için yukarıdan birden fazla Excel/CSV dosyası yükleyin veya **3 Örnek Şube Dosyasını Hazırla** butonuna tıklayın.")
+        st.info("Başlamak için yukarıdan birden fazla Excel/CSV dosyası yükleyin veya **3 Örnek Şube Dosyasını Hazırla** butonuna tıklayın.")
         return
 
-    st.caption(f"📦 Seçili dosya sayısı: **{len(file_entries)}** — " + ", ".join(name for _, name in file_entries[:8]))
+    st.caption(f"Seçili dosya sayısı: **{len(file_entries)}** — " + ", ".join(name for _, name in file_entries[:8]))
 
     mode = st.radio(
         "Çalışma Modu Seçin",
@@ -256,7 +256,7 @@ def render() -> None:
 
     # ================================================================= MOD 1
     if mode.startswith("MOD 1"):
-        if st.button("▶️ Toplu Temizleme ve Raporlamayı Başlat (MOD 1)", type="primary", key="run_batch_m1"):
+        if st.button("Toplu Temizleme ve Raporlamayı Başlat (MOD 1)", type="primary", key="run_batch_m1"):
             bar, cb = progress_ctx("Dosyalar ayrı ayrı temizleniyor ve raporlanıyor...")
             try:
                 res = run_batch_mode1(
@@ -289,14 +289,14 @@ def render() -> None:
             insp = cached_insp[1]
 
         for bad_f, err_m in insp.file_errors.items():
-            st.warning(f"⚠️ **{bad_f}** okunamadı ve izole edildi (diğer dosyalar birleştirilmeye devam edebilir): {err_m}")
+            st.warning(f"**{bad_f}** okunamadı ve izole edildi (diğer dosyalar birleştirilmeye devam edebilir): {err_m}")
 
         if not insp.frames:
             st.error("Yüklenen dosyalarda birleştirilebilecek geçerli veri tablosu bulunamadı.")
             return
 
         st.markdown(
-            '<div class="section-hdr"><h3>🧠 Akıllı Sütun Eşleştirme Önerisi (Kullanıcı Onayı)</h3>'
+            '<div class="section-hdr"><h3>Akıllı Sütun Eşleştirme Önerisi (Kullanıcı Onayı)</h3>'
             '<span>Farklı adlandırılmış eşdeğer sütunlar ortak hedef sütunda hizalanır</span></div>',
             unsafe_allow_html=True,
         )
@@ -319,13 +319,13 @@ def render() -> None:
             key="batch_m2_clean_first",
         )
         approve_merge = st.checkbox(
-            "✅ Yukarıdaki sütun eşleştirmelerini inceledim ve tabloların ortak şemada birleştirilmesini onaylıyorum",
+            "Yukarıdaki sütun eşleştirmelerini inceledim ve tabloların ortak şemada birleştirilmesini onaylıyorum",
             value=False,
             key="batch_m2_approve",
         )
 
         if st.button(
-            "🔗 Onaylanan Eşleştirmeyle Birleştir ve Raporla (MOD 2)",
+            "Onaylanan Eşleştirmeyle Birleştir ve Raporla (MOD 2)",
             type="primary",
             disabled=not approve_merge,
             key="run_batch_m2",

@@ -1,0 +1,68 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "excel-master-pro"
+version = "2.2.0"
+description = "Enterprise spreadsheet quality inspector, cleaner, merger, CLI, MCP server and BI studio."
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.10"
+authors = [
+  { name = "Excel Master Pro Contributors" },
+]
+keywords = ["excel", "pandas", "data-cleaning", "data-quality", "cli", "mcp", "streamlit", "bi"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: OS Independent",
+]
+dependencies = [
+  "pandas>=2.2",
+  "numpy>=1.26",
+  "openpyxl>=3.1",
+  "xlsxwriter>=3.2",
+  "pyarrow>=15.0",
+  "chardet>=5.0",
+  "xlrd>=2.0.1",
+  "odfpy>=1.4.1",
+  "sqlalchemy>=2.0",
+  "scipy>=1.11",
+  "scikit-learn>=1.4",
+  "typer>=0.12",
+  "rich>=13.7",
+]
+
+[project.optional-dependencies]
+ui = [
+  "streamlit>=1.40",
+  "plotly>=5.20",
+  "seaborn>=0.13",
+  "matplotlib>=3.8",
+  "reportlab>=4.0",
+  "duckdb>=1.0",
+  "polars>=1.0",
+  "lxml>=5.0",
+]
+mcp = [
+  "mcp>=1.0",
+]
+all = [
+  "excel-master-pro[ui,mcp]",
+]
+
+[project.scripts]
+excel-master = "excel_master.cli:app"
+excel-master-mcp = "excel_master.mcp_server:main"
+
+[tool.setuptools]
+py-modules = ["config", "app"]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["excel_master*", "core*", "exporters*", "dashboard*", "utils*", "ui*"]
+exclude = ["tests*", "samples*", "output*", "docs*", "benchmarks*"]
