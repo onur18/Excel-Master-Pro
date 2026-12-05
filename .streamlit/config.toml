@@ -9,10 +9,10 @@ gatherUsageStats = false
 
 [theme]
 base = "dark"
-primaryColor = "#3B82F6"
-backgroundColor = "#08101E"
-secondaryBackgroundColor = "#101D33"
-textColor = "#F1F5F9"
+primaryColor = "#FAFAFA"
+backgroundColor = "#09090B"
+secondaryBackgroundColor = "#111114"
+textColor = "#FAFAFA"
 font = "sans serif"
 
 [client]
