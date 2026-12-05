@@ -4,39 +4,45 @@
 [![Live Demo](https://img.shields.io/badge/Live%20Demo-Interactive%20BI-06B6D4?logo=googlechrome&logoColor=white)](https://onur18.github.io/Excel-Master-Pro/demo.html)
 ![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
 ![Streamlit](https://img.shields.io/badge/Streamlit-App-FF4B4B?logo=streamlit&logoColor=white)
+![CLI & SDK](https://img.shields.io/badge/Interface-SDK%20%7C%20CLI%20%7C%20MCP-FAFAFA?labelColor=18181B)
 ![Languages](https://img.shields.io/badge/UI-EN%20%7C%20TR-3B82F6)
 ![Privacy](https://img.shields.io/badge/Privacy-100%25%20Local--First-0F172A)
 
 ## Live Demo
 [Open the sample interactive dashboard](https://onur18.github.io/Excel-Master-Pro/demo.html)
 
+---
+
+# 📊 EXCEL MASTER PRO (v2.2.0 — Modular Data Intelligence SDK, CLI, MCP & BI Platform)
+
+**EXCEL MASTER PRO** is a local-first enterprise data intelligence platform available as a **Python SDK**, **Rich CLI**, **Model Context Protocol (MCP) Server**, and **Interactive SaaS Web UI**. It automatically analyzes complex, messy, and large-scale Excel and tabular datasets, detects 13 distinct business rule and data quality errors, cleans records safely with user confirmation and full undo history, merges multiple files via intelligent column mapping, and exports client-ready **Professional PDF, Interactive BI HTML, and Formatted Excel** packages in a single click or command.
 
 ---
 
-# 📊 EXCEL MASTER PRO (v2.1.0 — Enterprise SaaS BI & Data Intelligence Platform)
+## ✨ Key Features
 
-**EXCEL MASTER PRO** is an enterprise-grade data processing platform that automatically analyzes complex, messy, and large-scale Excel and tabular datasets, detects 13 distinct business rule and data quality errors, cleans records safely with user confirmation, merges multiple files via intelligent column mapping, and exports client-ready **Professional PDF & Interactive BI HTML** report packages in a single click.
+### 1. Python SDK, CLI & AI Agent (MCP) Integration (`excel_master/`)
+- **Programmatic Python SDK (`import excel_master`):** Clean, modular API (`inspect`, `detect_errors`, `clean`, `export_report`) to embed automated spreadsheet validation, cleaning pipelines, and reporting into any Python workflow without UI overhead.
+- **Command-Line Interface (`excel-master`):** Terminal-native commands (`inspect`, `audit`, `clean`, `report`, `ui`, `mcp`) built with Rich summary tables and headless batch execution.
+- **Model Context Protocol (`MCP`) Server:** Built-in MCP server (`excel-master mcp`) exposing spreadsheet inspection, error detection, cleaning, and report generation tools directly to AI agents (Claude Desktop, Cursor, Antigravity, etc.).
 
----
+### 2. Linear / Raycast-Inspired Obsidian SaaS BI Dashboard (`ui/`, `dashboard/`, `utils/i18n.py`)
+- **Bilingual Interface (`EN / TR` Switcher & URL Routing):** Instant one-click switching between English (`EN`) and Turkish (`TR`) across the categorized sidebar, persistent topbar, onboarding flow, smart column detection headers, and executive overview — supporting `?lang=en` and `?lang=tr` URL query parameters.
+- **High-Craft Dark Obsidian SaaS Interface:** Built with an ultra-clean monochrome dark palette (`#09090B` / `#121215`), subtle hairline borders (`#27272A`), monochrome SVG icons, and a unified single-card drag-and-drop upload zone.
+- **Categorized 11-Module Left Sidebar:**
+  - **WORKSPACE:** `Overview`, `Data Preview`, `Data Quality`
+  - **DATA ENGINE:** `Error Detector`, `Auto-Cleaning`, `Data Analysis`, `Charts`
+  - **OPERATIONS:** `Reporting`, `Batch Processing`, `Action History`, `Settings`
+- **Persistent Topbar & Comparative KPIs:** Displays active file name, row × column dimensions, worksheet selector, quick file upload trigger, one-click **Generate Report** button, and 6 Before/After KPI cards (`Total Records`, `Total Columns`, `Missing Data Rate`, `Duplicate Records`, `Detected Errors`, `Data Quality Score`).
 
-## ✨ Key Features (Phase 1 + Phase 2)
-
-### 1. Enterprise SaaS Business Intelligence (BI) Dashboard Architecture (`ui/overview.py`, `ui/common.py`, `dashboard/`, `utils/i18n.py`)
-- **Bilingual Interface (`EN / TR` Switcher & URL Routing):** Instant one-click switching between English (`🇬🇧 EN`) and Turkish (`🇹🇷 TR`) across the navigation sidebar, persistent topbar, onboarding flow, smart column detection headers, and executive overview — supporting `?lang=en` and `?lang=tr` URL query parameters for direct localized sharing.
-- **Modern Dark Navy & Turquoise SaaS Interface:** Built following enterprise Business Intelligence (Power BI / Tableau / Modern SaaS Analytics) design standards with dark navy (`#070E1B` / `#101D33`) card layouts, electric blue and turquoise accents, SVG-icon KPI cards, and responsive grids.
-- **11-Module Left Sidebar:** `Overview`, `Data Preview`, `Data Quality`, `Error Detector`, `Auto-Cleaning`, `Data Analysis`, `Charts`, `Reporting`, `Batch Processing`, `Action History`, `Settings`.
-- **Persistent Topbar:** Displays active file name, upload timestamp, worksheet selector, quick file swap/upload trigger, and a one-click **Generate Report** action button.
-- **6 Before/After Comparative KPI Cards:** `Total Records`, `Total Columns`, `Missing Data Rate`, `Duplicate Records`, `Detected Errors`, and `Data Quality Score (0–100)` — complete with pre- and post-cleaning delta badges.
-- **Smart Analytical Insights & Prioritized Charts:** Goes beyond raw metrics by generating data-driven executive commentary on completeness, category concentration, statistical outliers, and error clusters alongside tailored two-column visualizations.
-
-### 2. Advanced File Ingestion & Smart Column Detection (`core/file_reader.py`, `core/column_detector.py`)
+### 3. Advanced File Ingestion & Smart Column Detection (`core/file_reader.py`, `core/column_detector.py`)
 - **Supported Formats:** `XLSX`, `XLS`, `XLSM`, `ODS`, `CSV`, `TSV`, `TXT`, `JSON`, `Parquet`.
 - **Smart Header & Column Inference:**
   - Automatically resolves shifted headers (not located on the first row), merged cells, and **two-tier (parent group + sub-header) Excel headers**.
   - Assigns temporary identifiers (`Col_1`, `Col_2`, ...) to headerless files without dropping the first data row, inferring semantic column types (`Email`, `Phone`, `National ID`, `Date`, `City`, `Country`, `Gender`, `Status`, `Order/Customer ID`, `Full Name`, `Amount`, `Quantity`) from cell contents.
   - Prompts the user for confirmation whenever prediction confidence is low; **never hallucinates or fabricates column names when true headers are unknown**, preserving temporary names and notifying the user.
 
-### 3. Automated Error Detector (`core/error_detector.py`, `ui/error_detector.py`)
+### 4. Automated Error Detector (`core/error_detector.py`, `ui/error_detector.py`)
 Automatically scans datasets across 13 core data quality and business rule error classes:
 1. Malformed date formats
 2. Invalid email addresses
@@ -55,14 +61,14 @@ Automatically scans datasets across 13 core data quality and business rule error
 - Displays **Severity Level (`Critical` / `High` / `Medium` / `Low`)**, affected record count, sample values, recommended remediation, and an **Auto-Fix Confidence Score (`0–100%`)** for every detected issue.
 - Provides a row-level **Before & After Comparison** preview; destructive actions (row deletion or overwriting) are never executed without explicit user approval.
 
-### 4. One-Click Professional Report Generation (`ui/reports.py`, `exporters/`)
-Client-ready deliverables generated in a single batch when clicking **"Generate Professional Report"**:
+### 5. One-Click Professional Report Generation (`ui/reports.py`, `exporters/`)
+Client-ready deliverables generated in a single batch via the Web UI, CLI, SDK, or MCP:
 - **Professional PDF Analysis Report (`.pdf`):** Cover page, file metadata, KPI cards, data quality score, missing value analysis, error detector breakdown, outlier analysis, statistical summary, high-resolution charts, chart commentary, pre/post-cleaning comparison, and overall evaluation (with full UTF-8 / Turkish character support).
 - **Interactive HTML Dashboard (`.html`):** Self-contained, offline-capable SaaS BI visual analytics report.
 - **Cleaned Excel Workbook (`.xlsx`):** Formatted output featuring conditional formatting, auto-filters, frozen header panes, quality summary, audit log, and quarantine sheets.
 - **Data Quality Report (`.xlsx`)**, **Action History (`.xlsx`)**, **Injection-Safe CSV (`.csv`)**, and a **Single-File ZIP Package (`.zip`)**.
 
-### 5. Multi-Excel Batch Processing (`core/batch_processor.py`, `ui/batch.py`)
+### 6. Multi-Excel Batch Processing (`core/batch_processor.py`, `ui/batch.py`)
 - **MODE 1 (Clean & Report Separately):** Analyzes and safely cleans multiple files individually, generating dedicated Excel + HTML + PDF reports for each workbook.
 - **MODE 2 (Smart Map & Merge into Master Table):** Automatically aligns synonymous columns across disparate files (`müşteri_adı`, `müşteri adı`, `Customer Name` → `Customer Name`), merging them into a unified table upon user confirmation while preserving source lineage (`Source_File`).
 - **Fault Isolation:** A corrupted or unreadable file never halts processing for the rest of the batch; all outputs are delivered via a summary dashboard and a consolidated **ZIP** archive.
@@ -73,10 +79,15 @@ Client-ready deliverables generated in a single batch when clicking **"Generate 
 
 ```text
 excel_master_pro/
-├── app.py                     # Main Streamlit entry point (EN/TR switcher, 11-module sidebar + Topbar)
-├── config.py                  # Centralized SaaS BI configuration and color palette
-├── requirements.txt           # Python dependencies
-├── run.bat                    # Windows one-click setup & launch script
+├── app.py                     # Main Streamlit entry point (EN/TR switcher, categorized sidebar + Topbar)
+├── pyproject.toml             # Package metadata, dependencies & `excel-master` CLI entrypoint
+├── config.py                  # Centralized SaaS BI configuration and Obsidian color palette
+├── run.bat                    # Windows one-click isolated venv setup & auto-browser launcher
+├── excel_master/
+│   ├── __init__.py            # Public Python SDK exports
+│   ├── api.py                 # High-level programmatic SDK functions
+│   ├── cli.py                 # Rich-powered CLI (`inspect`, `audit`, `clean`, `report`, `ui`, `mcp`)
+│   └── mcp_server.py          # Model Context Protocol (MCP) tool server for AI agents
 ├── core/
 │   ├── file_reader.py         # Multi-format, multi-row/shifted-header ingestion engine
 │   ├── file_validator.py      # Extension, magic-byte, zip-bomb, and macro validation
@@ -105,33 +116,4 @@ excel_master_pro/
 │   ├── validators.py          # Input sanitization & safe filename guards
 │   ├── logger.py              # PII-masked application logging
 │   └── history.py             # SQLite action history persistence
-└── tests/                     # Comprehensive Phase 1 + Phase 2 Pytest test suite
-```
-
----
-
-## 🚀 Installation & Running
-
-### Windows (One-Click)
-```bat
-run.bat
-```
-
-### Manual Setup & Launch
-```bash
-pip install -r requirements.txt
-streamlit run app.py
-```
-
-### Running Tests
-```bash
-python -m pytest -v
-```
-
----
-
-## 🛡️ Security & Data Integrity Principles
-- Uploaded files are processed **100% locally** on your machine; no data is ever transmitted to external networks.
-- Original files remain untouched and are automatically backed up under `output/originals/`.
-- No rows or columns are deleted without explicit user approval; modified or removed records are preserved in quarantine and can be restored anytime via **Undo**.
-- VBA macros inside `.xlsm` workbooks are automatically detected and strictly blocked from execution.
+└── tests/                     # Comprehensive Pytest suite covering Core, UI, SDK, CLI & MCP
