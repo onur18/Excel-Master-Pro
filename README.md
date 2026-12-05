@@ -1,5 +1,11 @@
-![CI](https://github.com/onur18/Excel-Master-Pro/actions/workflows/ci.yml/badge.svg)
-
+[![CI](https://github.com/onur18/Excel-Master-Pro/actions/workflows/ci.yml/badge.svg)](https://github.com/onur18/Excel-Master-Pro/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/onur18/Excel-Master-Pro?color=22D3EE&label=Release)](https://github.com/onur18/Excel-Master-Pro/releases)
+[![License: MIT](https://img.shields.io/github/license/onur18/Excel-Master-Pro?color=10B981)](https://github.com/onur18/Excel-Master-Pro/blob/main/LICENSE)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-Interactive%20BI-06B6D4?logo=googlechrome&logoColor=white)](https://onur18.github.io/Excel-Master-Pro/demo.html)
+![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
+![Streamlit](https://img.shields.io/badge/Streamlit-App-FF4B4B?logo=streamlit&logoColor=white)
+![Languages](https://img.shields.io/badge/UI-EN%20%7C%20TR-3B82F6)
+![Privacy](https://img.shields.io/badge/Privacy-100%25%20Local--First-0F172A)
 
 ## Live Demo
 [Open the sample interactive dashboard](https://onur18.github.io/Excel-Master-Pro/demo.html)
