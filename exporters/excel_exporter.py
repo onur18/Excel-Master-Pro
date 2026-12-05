@@ -8,6 +8,7 @@ import numpy as np
 import pandas as pd
 
 import config
+from utils import i18n
 from utils.helpers import is_text_dtype
 
 MAX_XLSX_ROWS = 1_048_575
@@ -98,18 +99,22 @@ def _write_table(wb, ws, df: pd.DataFrame, formats: dict | None = None, zebra: b
             ws.conditional_format(1, j, n, j, {"type": "3_color_scale", "min_color": "#F8FBFF", "mid_color": "#9CC3F5", "max_color": "#2F80ED"})
 
 
-def _write_info_sheet(wb, ws, title: str, frame: pd.DataFrame, subtitle: str = "") -> None:
+def _write_info_sheet(wb, ws, title: str, frame: pd.DataFrame, subtitle: str = "", lang: str = "tr") -> None:
+    is_en = lang == "en"
+    _t = lambda s: str(i18n.tr_text(s, lang))
     t = wb.add_format({"bold": True, "font_size": 16, "font_color": ACCENT})
     sub = wb.add_format({"italic": True, "font_color": "#555555"})
-    ws.write(0, 0, title, t)
-    ws.write(1, 0, subtitle or f"Oluşturma: {datetime.now():%d.%m.%Y %H:%M} — {config.APP_NAME}", sub)
+    ws.write(0, 0, _t(title) if is_en else title, t)
+    gen_lbl = "Generated" if is_en else "Oluşturma"
+    ws.write(1, 0, subtitle or f"{gen_lbl}: {datetime.now():%d.%m.%Y %H:%M} — {config.APP_NAME}", sub)
     head = wb.add_format({"bold": True, "font_color": "#FFFFFF", "bg_color": HEADER_BG, "border": 1})
     cell = wb.add_format({"text_wrap": True, "valign": "top", "border": 1, "border_color": "#D0D7E2"})
     for j, c in enumerate(frame.columns):
-        ws.write_string(3, j, str(c), head)
+        hdr_s = _t(str(c)) if is_en else str(c)
+        ws.write_string(3, j, hdr_s, head)
         nn_c = frame[c].dropna().astype(str)
         q_len = int(nn_c.str.len().quantile(0.9)) + 2 if len(nn_c) else 10
-        w = max(len(str(c)) + 2, min(70, q_len))
+        w = max(len(hdr_s) + 2, min(70, q_len))
         ws.set_column(j, j, w)
     for i, row in enumerate(frame.itertuples(index=False), 4):
         for j, v in enumerate(row):
@@ -118,7 +123,10 @@ def _write_info_sheet(wb, ws, title: str, frame: pd.DataFrame, subtitle: str = "
             elif isinstance(v, (int, float, np.number)) and not isinstance(v, bool):
                 ws.write_number(i, j, float(v), cell)
             else:
-                ws.write_string(i, j, str(v)[:32000], cell)
+                val_s = str(v)[:32000]
+                if is_en and str(frame.columns[j]) in ("Metrik", "Bileşen", "Önem", "Sorun", "Detay", "İşlem", "Açıklama", "Hata Türü", "Önerilen Çözüm", "Neden"):
+                    val_s = _t(val_s)
+                ws.write_string(i, j, val_s, cell)
     ws.freeze_panes(4, 0)
     if len(frame):
         ws.autofilter(3, 0, 3 + len(frame), frame.shape[1] - 1)
@@ -151,12 +159,22 @@ def quality_frames(analysis, df: pd.DataFrame | None = None) -> dict[str, pd.Dat
 
 def export_excel(df: pd.DataFrame, analysis=None, op_log: pd.DataFrame | None = None,
                  removed_rows: pd.DataFrame | None = None, lost_cells: pd.DataFrame | None = None,
-                 sheet_name: str = "Veri", extra_sheets: dict[str, pd.DataFrame] | None = None) -> bytes:
+                 sheet_name: str = "Veri", extra_sheets: dict[str, pd.DataFrame] | None = None,
+                 lang: str | None = None) -> bytes:
     """Temizlenmiş veriyi + (varsa) kalite raporu, işlem günlüğü ve karantina sayfalarını içeren .xlsx döndürür."""
+    lang = lang or i18n.get_lang()
+    is_en = lang == "en"
+    _t = lambda s: str(i18n.tr_text(s, lang))
+    if is_en and sheet_name == "Veri":
+        sheet_name = "Data"
     buf = io.BytesIO()
     with pd.ExcelWriter(buf, engine="xlsxwriter", datetime_format="dd.mm.yyyy") as xw:
         wb = xw.book
-        wb.set_properties({"title": "EXCEL MASTER PRO Çıktısı", "author": config.APP_NAME, "comments": "Otomatik oluşturuldu"})
+        wb.set_properties({
+            "title": "EXCEL MASTER PRO Export" if is_en else "EXCEL MASTER PRO Çıktısı",
+            "author": config.APP_NAME,
+            "comments": "Automatically generated" if is_en else "Otomatik oluşturuldu",
+        })
         formats = df.attrs.get("formats", {})
         chunks = [df.iloc[i:i + MAX_XLSX_ROWS] for i in range(0, max(len(df), 1), MAX_XLSX_ROWS)] if len(df) else [df]
         for k, ch in enumerate(chunks):
@@ -167,20 +185,28 @@ def export_excel(df: pd.DataFrame, analysis=None, op_log: pd.DataFrame | None = 
             for name, fr in quality_frames(analysis, df).items():
                 if name == "Hatalı Hücreler" and fr.empty:
                     continue
-                ws = wb.add_worksheet(("Kalite - " + name)[:31] if name != "Özet" else "Kalite Raporu")
-                _write_info_sheet(wb, ws, f"Veri Kalite Raporu — {name}", fr)
+                if is_en:
+                    en_name = _t(name)
+                    ws_title = ("Quality - " + en_name)[:31] if name != "Özet" else "Quality Report"
+                    hdr_title = f"Data Quality Report — {en_name}"
+                else:
+                    ws_title = ("Kalite - " + name)[:31] if name != "Özet" else "Kalite Raporu"
+                    hdr_title = f"Veri Kalite Raporu — {name}"
+                ws = wb.add_worksheet(ws_title)
+                _write_info_sheet(wb, ws, hdr_title, fr, lang=lang)
         if op_log is not None and len(op_log):
-            ws = wb.add_worksheet("İşlem Günlüğü")
-            _write_info_sheet(wb, ws, "Yapılan İşlemler", op_log)
+            ws = wb.add_worksheet("Operation Log" if is_en else "İşlem Günlüğü")
+            _write_info_sheet(wb, ws, "Applied Operations" if is_en else "Yapılan İşlemler", op_log, lang=lang)
         if removed_rows is not None and len(removed_rows):
-            ws = wb.add_worksheet("Silinen Satırlar")
-            _write_info_sheet(wb, ws, "Silinen Satırlar (karantina — geri alma için)", removed_rows.astype(object).where(removed_rows.notna(), None))
+            ws = wb.add_worksheet("Removed Rows" if is_en else "Silinen Satırlar")
+            _write_info_sheet(wb, ws, "Silinen Satırlar (karantina — geri alma için)", removed_rows.astype(object).where(removed_rows.notna(), None), lang=lang)
         if lost_cells is not None and len(lost_cells):
-            ws = wb.add_worksheet("Değişen Hücreler")
-            _write_info_sheet(wb, ws, "Değiştirilen/Boşaltılan Hücrelerin Eski Değerleri", lost_cells)
+            ws = wb.add_worksheet("Modified Cells" if is_en else "Değişen Hücreler")
+            _write_info_sheet(wb, ws, "Değiştirilen/Boşaltılan Hücrelerin Eski Değerleri", lost_cells, lang=lang)
         for name, fr in (extra_sheets or {}).items():
-            ws = wb.add_worksheet(name[:31])
-            _write_info_sheet(wb, ws, name, fr.head(1_000_000))
+            ws_t = (_t(name) if is_en else name)[:31]
+            ws = wb.add_worksheet(ws_t)
+            _write_info_sheet(wb, ws, name, fr.head(1_000_000), lang=lang)
     return buf.getvalue()
 
 

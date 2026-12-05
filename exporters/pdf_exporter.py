@@ -30,6 +30,7 @@ from reportlab.platypus import (
 
 import config
 from dashboard.dashboard_builder import generate_smart_insights
+from utils import i18n
 from utils.helpers import fmt_int, fmt_num, numeric_columns, sample_df
 
 NAVY = colors.HexColor("#0A1426")
@@ -69,8 +70,10 @@ def _fig_png(fig, dpi: int = 140) -> io.BytesIO:
     return b
 
 
-def _build_pdf_charts(df: pd.DataFrame, analysis) -> list[tuple[str, str, io.BytesIO]]:
+def _build_pdf_charts(df: pd.DataFrame, analysis, lang: str = "tr") -> list[tuple[str, str, io.BytesIO]]:
     """(Başlık, Analiz Yorumu, PNG BytesIO) listesi döndürür."""
+    is_en = lang == "en"
+    _t = lambda s: str(i18n.tr_text(s, lang))
     out: list[tuple[str, str, io.BytesIO]] = []
     sns.set_theme(style="whitegrid", font="DejaVu Sans")
 
@@ -78,22 +81,30 @@ def _build_pdf_charts(df: pd.DataFrame, analysis) -> list[tuple[str, str, io.Byt
     comps = analysis.quality.get("components", {})
     if comps:
         fig, ax = plt.subplots(figsize=(7.0, 2.7))
-        labels = list(comps.keys())
-        vals = [comps[k]["oran"] for k in labels]
+        raw_keys = list(comps.keys())
+        labels = [_t(k) for k in raw_keys]
+        vals = [comps[k]["oran"] for k in raw_keys]
         bar_cols = ["#10B981" if v >= 80 else "#F59E0B" if v >= 60 else "#EF4444" for v in vals]
         ax.barh(labels[::-1], vals[::-1], color=bar_cols[::-1], height=0.6)
         ax.set_xlim(0, 108)
-        ax.set_xlabel("Başarı Oranı (%)")
-        ax.set_title("Veri Kalitesi Boyut Başarı Oranları", fontweight="bold", color="#0A1426")
+        ax.set_xlabel(_t("Başarı Oranı (%)"))
+        ax.set_title(_t("Veri Kalitesi Boyut Başarı Oranları"), fontweight="bold", color="#0A1426")
         for idx_b, val_b in enumerate(vals[::-1]):
-            ax.text(min(101, val_b + 1.5), idx_b, f"%{val_b:.0f}", va="center", fontsize=8.5, fontweight="bold")
+            lbl_pct = f"{val_b:.0f}%" if is_en else f"%{val_b:.0f}"
+            ax.text(min(101, val_b + 1.5), idx_b, lbl_pct, va="center", fontsize=8.5, fontweight="bold")
         weakest = min(comps.items(), key=lambda kv: kv[1]["oran"])
         strongest = max(comps.items(), key=lambda kv: kv[1]["oran"])
-        comment = (
-            f"En güçlü kalite boyutu '{strongest[0]}' (%{strongest[1]['oran']:.1f}), "
-            f"en çok iyileştirme gerektiren boyut ise '{weakest[0]}' (%{weakest[1]['oran']:.1f}) olarak ölçüldü."
-        ).replace(".", ",")
-        out.append(("Veri Kalitesi Alt Boyut Analizi", comment, _fig_png(fig)))
+        if is_en:
+            comment = (
+                f"Strongest quality dimension is '{_t(strongest[0])}' ({strongest[1]['oran']:.1f}%), "
+                f"while '{_t(weakest[0])}' ({weakest[1]['oran']:.1f}%) needs the most improvement."
+            )
+        else:
+            comment = (
+                f"En güçlü kalite boyutu '{strongest[0]}' (%{strongest[1]['oran']:.1f}), "
+                f"en çok iyileştirme gerektiren boyut ise '{weakest[0]}' (%{weakest[1]['oran']:.1f}) olarak ölçüldü."
+            ).replace(".", ",")
+        out.append((_t("Veri Kalitesi Alt Boyut Analizi"), comment, _fig_png(fig)))
 
     # 2. Eksik veri grafiği
     miss = df.isna().mean().mul(100)
@@ -101,14 +112,20 @@ def _build_pdf_charts(df: pd.DataFrame, analysis) -> list[tuple[str, str, io.Byt
     if len(miss):
         fig, ax = plt.subplots(figsize=(7.0, 2.9))
         sns.barplot(x=miss.values, y=miss.index.astype(str), color="#2563EB", ax=ax)
-        ax.set_xlabel("Eksik Veri Oranı (%)")
+        ax.set_xlabel(_t("Eksik Veri Oranı (%)"))
         ax.set_ylabel("")
-        ax.set_title("Sütun Bazında Eksik Veri Dağılımı", fontweight="bold", color="#0A1426")
-        comment = (
-            f"Eksik veri en yoğun '{miss.index[0]}' sütununda (%{miss.iloc[0]:.1f}) görülmektedir; "
-            f"toplam {len(miss)} sütunda boş hücre saptanmıştır."
-        ).replace(".", ",")
-        out.append(("Eksik Veri Dağılım Grafiği", comment, _fig_png(fig)))
+        ax.set_title(_t("Sütun Bazında Eksik Veri Dağılımı"), fontweight="bold", color="#0A1426")
+        if is_en:
+            comment = (
+                f"Missing data is most concentrated in column '{miss.index[0]}' ({miss.iloc[0]:.1f}%); "
+                f"empty cells were detected across {len(miss)} columns in total."
+            )
+        else:
+            comment = (
+                f"Eksik veri en yoğun '{miss.index[0]}' sütununda (%{miss.iloc[0]:.1f}) görülmektedir; "
+                f"toplam {len(miss)} sütunda boş hücre saptanmıştır."
+            ).replace(".", ",")
+        out.append((_t("Eksik Veri Dağılım Grafiği"), comment, _fig_png(fig)))
 
     # 3. Kategori dağılımı / performans grafiği
     cats = [c for c, t in analysis.types.items() if t.kind == "category" and str(c) != "Kaynak_Sayfa"][:2]
@@ -118,15 +135,18 @@ def _build_pdf_charts(df: pd.DataFrame, analysis) -> list[tuple[str, str, io.Byt
         if len(vc) >= 2:
             fig, ax = plt.subplots(figsize=(7.0, 2.9))
             sns.barplot(x=vc.values, y=vc.index, color="#06B6D4", ax=ax)
-            ax.set_title(f"{c} — Kategori Kayıt Dağılımı", fontweight="bold", color="#0A1426")
-            ax.set_xlabel("Kayıt Sayısı")
+            ax.set_title(f"{c} — {'Category Record Distribution' if is_en else 'Kategori Kayıt Dağılımı'}", fontweight="bold", color="#0A1426")
+            ax.set_xlabel(_t("Kayıt Sayısı"))
             ax.set_ylabel("")
             share = vc.iloc[0] / max(1, vc.sum()) * 100
-            comment = (
-                f"'{c}' alanında '{vc.index[0]}' kategorisi {fmt_int(int(vc.iloc[0]))} kayıt "
-                f"(%{share:.1f} pay) ile ilk sırada yer almaktadır."
-            ).replace(".", ",")
-            out.append((f"{c} Kategori Dağılımı", comment, _fig_png(fig)))
+            if is_en:
+                comment = f"In '{c}', category '{vc.index[0]}' ranks first with {fmt_int(int(vc.iloc[0]))} records ({share:.1f}% share)."
+            else:
+                comment = (
+                    f"'{c}' alanında '{vc.index[0]}' kategorisi {fmt_int(int(vc.iloc[0]))} kayıt "
+                    f"(%{share:.1f} pay) ile ilk sırada yer almaktadır."
+                ).replace(".", ",")
+            out.append((f"{c} {'Category Distribution' if is_en else 'Kategori Dağılımı'}", comment, _fig_png(fig)))
 
     # 4. Sayısal histogramlar
     for c in num[:2]:
@@ -134,36 +154,48 @@ def _build_pdf_charts(df: pd.DataFrame, analysis) -> list[tuple[str, str, io.Byt
         if len(s_num) >= 5:
             fig, ax = plt.subplots(figsize=(7.0, 2.8))
             sns.histplot(s_num, bins=28, color="#3B82F6", kde=True, ax=ax)
-            ax.axvline(float(s_num.median()), color="#06B6D4", linestyle="--", linewidth=1.5, label="Medyan")
-            ax.axvline(float(s_num.mean()), color="#F59E0B", linestyle=":", linewidth=1.5, label="Ortalama")
+            ax.axvline(float(s_num.median()), color="#06B6D4", linestyle="--", linewidth=1.5, label="Median" if is_en else "Medyan")
+            ax.axvline(float(s_num.mean()), color="#F59E0B", linestyle=":", linewidth=1.5, label="Mean" if is_en else "Ortalama")
             ax.legend(fontsize=8)
-            ax.set_title(f"{c} — Sayısal Dağılım Histogramı", fontweight="bold", color="#0A1426")
+            ax.set_title(f"{c} — {'Numeric Distribution Histogram' if is_en else 'Sayısal Dağılım Histogramı'}", fontweight="bold", color="#0A1426")
             ax.set_xlabel(str(c))
             skew = float(s_num.skew()) if len(s_num) > 2 else 0.0
-            sh = "sağa çarpık" if skew > 1 else "sola çarpık" if skew < -1 else "dengeli"
-            comment = (
-                f"'{c}' dağılımı {sh} yapıdadır. Ortalama {fmt_num(s_num.mean())}, "
-                f"medyan {fmt_num(s_num.median())}, standart sapma {fmt_num(s_num.std())} olarak hesaplanmıştır."
-            )
-            out.append((f"{c} Dağılım Analizi", comment, _fig_png(fig)))
+            if is_en:
+                sh = "right-skewed" if skew > 1 else "left-skewed" if skew < -1 else "balanced"
+                comment = f"'{c}' shows a {sh} distribution. Mean: {fmt_num(s_num.mean())}, median: {fmt_num(s_num.median())}, std dev: {fmt_num(s_num.std())}."
+            else:
+                sh = "sağa çarpık" if skew > 1 else "sola çarpık" if skew < -1 else "dengeli"
+                comment = (
+                    f"'{c}' dağılımı {sh} yapıdadır. Ortalama {fmt_num(s_num.mean())}, "
+                    f"medyan {fmt_num(s_num.median())}, standart sapma {fmt_num(s_num.std())} olarak hesaplanmıştır."
+                )
+            out.append((f"{c} {'Distribution Analysis' if is_en else 'Dağılım Analizi'}", comment, _fig_png(fig)))
 
     # 5. Korelasyon matrisi
     if len(num) >= 2:
         corr_df = sample_df(df[num[:10]], 100_000).corr()
         fig, ax = plt.subplots(figsize=(6.6, 4.6))
         sns.heatmap(corr_df, annot=len(corr_df.columns) <= 8, fmt=".2f", cmap="RdBu_r", vmin=-1, vmax=1, ax=ax)
-        ax.set_title("Sayısal Değişkenler Korelasyon Matrisi", fontweight="bold", color="#0A1426")
+        ax.set_title(_t("Sayısal Değişkenler Korelasyon Matrisi"), fontweight="bold", color="#0A1426")
         if analysis.top_correlations:
             tc = analysis.top_correlations[0]
-            comment = f"En belirgin doğrusal ilişki '{tc['a']}' ile '{tc['b']}' arasındadır (r = {fmt_num(tc['r'])}, {tc['güç']} {tc['yön']})."
+            if is_en:
+                comment = f"Strongest linear correlation is between '{tc['a']}' and '{tc['b']}' (r = {fmt_num(tc['r'])})."
+            else:
+                comment = f"En belirgin doğrusal ilişki '{tc['a']}' ile '{tc['b']}' arasındadır (r = {fmt_num(tc['r'])}, {tc['güç']} {tc['yön']})."
         else:
-            comment = "Sayısal değişkenler arasında yüksek düzeyli (|r| ≥ 0,5) doğrusal ilişki gözlenmemiştir."
-        out.append(("Korelasyon Matrisi", comment, _fig_png(fig)))
+            comment = _t("Sayısal değişkenler arasında yüksek düzeyli (|r| ≥ 0,5) doğrusal ilişki gözlenmemiştir.")
+        out.append((_t("Korelasyon Matrisi"), comment, _fig_png(fig)))
 
     return out
 
 
-def _table(data, widths=None, header: bool = True, font: float = 8.0) -> Table:
+def _table(data, widths=None, header: bool = True, font: float = 8.0, lang: str = "tr") -> Table:
+    if lang == "en":
+        data = [
+            [str(i18n.tr_text(cell, lang)) if isinstance(cell, str) else cell for cell in row]
+            for row in data
+        ]
     t = Table(data, colWidths=widths, repeatRows=1 if header else 0)
     st = [
         ("FONTNAME", (0, 0), (-1, -1), _FONT),
@@ -202,9 +234,19 @@ def export_pdf(
     orig_error_count: int | None = None,
     uploaded_at: str | None = None,
     sheet_name: str | None = None,
+    lang: str | None = None,
 ) -> bytes:
-    """12 kurumsal bölümden oluşan profesyonel Türkçe PDF analiz raporu üretir."""
+    """12 kurumsal bölümden oluşan profesyonel (Türkçe / İngilizce) PDF analiz raporu üretir."""
     _register_fonts()
+    lang = lang or i18n.get_lang()
+    is_en = lang == "en"
+    _t = lambda s: str(i18n.tr_text(s, lang))
+
+    def _P(txt: str, style):
+        return Paragraph(_t(txt) if is_en else txt, style)
+
+    def _T(rows_data, widths=None, header: bool = True, font: float = 8.0):
+        return _table(rows_data, widths=widths, header=header, font=font, lang=lang)
     if error_report is None:
         from core.error_detector import detect_errors
         error_report = detect_errors(df, analysis.types)
@@ -230,7 +272,7 @@ def export_pdf(
         rightMargin=1.6 * cm,
         topMargin=1.7 * cm,
         bottomMargin=1.6 * cm,
-        title=f"{config.APP_NAME} — Veri Analiz Raporu",
+        title=f"{config.APP_NAME} — {'Data Analysis Report' if is_en else 'Veri Analiz Raporu'}",
         author=config.APP_NAME,
     )
     now_str = datetime.now().strftime("%d.%m.%Y %H:%M")
@@ -243,14 +285,17 @@ def export_pdf(
             canvas.line(1.6 * cm, A4[1] - 1.2 * cm, A4[0] - 1.6 * cm, A4[1] - 1.2 * cm)
             canvas.setFont(_FONT_B, 7.5)
             canvas.setFillColor(NAVY)
-            canvas.drawString(1.6 * cm, A4[1] - 1.05 * cm, f"{config.APP_NAME} • Kurumsal Veri Analiz Raporu")
+            hdr_t = f"{config.APP_NAME} • {'Enterprise Data Analysis Report' if is_en else 'Kurumsal Veri Analiz Raporu'}"
+            canvas.drawString(1.6 * cm, A4[1] - 1.05 * cm, hdr_t)
             canvas.setFont(_FONT, 7.5)
             canvas.setFillColor(SLATE)
             canvas.drawRightString(A4[0] - 1.6 * cm, A4[1] - 1.05 * cm, str(source_name)[:48])
         canvas.setFont(_FONT, 7.5)
         canvas.setFillColor(SLATE)
-        canvas.drawString(1.6 * cm, 0.95 * cm, f"{config.APP_NAME} v{config.APP_VERSION} • Oluşturma: {now_str}")
-        canvas.drawRightString(A4[0] - 1.6 * cm, 0.95 * cm, f"Sayfa {d.page}")
+        gen_lbl = "Generated" if is_en else "Oluşturma"
+        pg_lbl = "Page" if is_en else "Sayfa"
+        canvas.drawString(1.6 * cm, 0.95 * cm, f"{config.APP_NAME} v{config.APP_VERSION} • {gen_lbl}: {now_str}")
+        canvas.drawRightString(A4[0] - 1.6 * cm, 0.95 * cm, f"{pg_lbl} {d.page}")
         canvas.restoreState()
 
     ov, q = analysis.overview, analysis.quality
@@ -264,16 +309,27 @@ def export_pdf(
     # ===================================================== 1. KAPAK SAYFASI
     cover_banner = Table(
         [[
-            Paragraph(f"{config.APP_NAME} • KURUMSAL VERİ ZEKÂSI", COVER_TAG),
+            _P(f"{config.APP_NAME} • {'ENTERPRISE DATA INTELLIGENCE' if is_en else 'KURUMSAL VERİ ZEKÂSI'}", COVER_TAG),
         ], [
-            Paragraph("PROFESYONEL VERİ ANALİZ<br/>VE KALİTE RAPORU", COVER_TITLE),
+            Paragraph(
+                "PROFESSIONAL DATA ANALYSIS<br/>&amp; QUALITY REPORT" if is_en else "PROFESYONEL VERİ ANALİZ<br/>VE KALİTE RAPORU",
+                COVER_TITLE,
+            ),
         ], [
             Spacer(1, 6),
         ], [
             Paragraph(
-                f"<b>Kaynak Dosya:</b> {_esc(source_name or 'Belirtilmedi')}<br/>"
-                f"<b>Aktif Çalışma Sayfası:</b> {_esc(sheet_name or 'Ana Tablo')}<br/>"
-                f"<b>Rapor Tarihi:</b> {now_str}",
+                (
+                    f"<b>Source File:</b> {_esc(source_name or 'Unspecified')}<br/>"
+                    f"<b>Active Worksheet:</b> {_esc(sheet_name or 'Main Table')}<br/>"
+                    f"<b>Report Date:</b> {now_str}"
+                )
+                if is_en
+                else (
+                    f"<b>Kaynak Dosya:</b> {_esc(source_name or 'Belirtilmedi')}<br/>"
+                    f"<b>Aktif Çalışma Sayfası:</b> {_esc(sheet_name or 'Ana Tablo')}<br/>"
+                    f"<b>Rapor Tarihi:</b> {now_str}"
+                ),
                 COVER_SUB,
             ),
         ]],
@@ -290,10 +346,10 @@ def export_pdf(
     el += [Spacer(1, 0.6 * cm), cover_banner, Spacer(1, 0.8 * cm)]
 
     # Kapak Kalite Kartı
-    grade_lbl = "Mükemmel" if score >= 90 else "İyi" if score >= 80 else "Orta / İyileştirilebilir" if score >= 65 else "Kritik İnceleme Gerekli"
+    grade_lbl = _t("Mükemmel" if score >= 90 else "İyi" if score >= 80 else "Orta / İyileştirilebilir" if score >= 65 else "Kritik İnceleme Gerekli")
     score_box = Table(
         [
-            ["VERİ KALİTE PUANI", "KALİTE NOTU", "TOPLAM KAYIT", "TESPİT EDİLEN HATA"],
+            [_t("VERİ KALİTE PUANI"), _t("KALİTE NOTU"), _t("TOPLAM KAYIT"), _t("TESPİT EDİLEN HATA")],
             [f"{score:.1f} / 100", f"{q['grade']} ({grade_lbl})", fmt_int(ov["rows"]), fmt_int(err_total)],
         ],
         colWidths=[4.45 * cm] * 4,
@@ -315,10 +371,10 @@ def export_pdf(
     el += [score_box, Spacer(1, 0.7 * cm)]
 
     # Kapak Yönetici Özeti
-    el.append(Paragraph("Yönetici Özeti ve Öne Çıkan Bulgular", H2))
+    el.append(_P("Yönetici Özeti ve Öne Çıkan Bulgular", H2))
     for ins in insights:
         bullet_prefix = "• "
-        el.append(Paragraph(f"{bullet_prefix}{_esc(ins['text'])}", N))
+        el.append(Paragraph(f"{bullet_prefix}{_esc(_t(ins['text']))}", N))
         el.append(Spacer(1, 3))
 
     el.append(Spacer(1, 0.6 * cm))
@@ -331,29 +387,30 @@ def export_pdf(
         ["5. Görsel Analiz Grafikleri ve Yorumları", "Otomatik üretilen grafikler ve veri tabanlı analitik yorumlar"],
         ["6. Temizleme Öncesi/Sonrası Karşılaştırma ve Değerlendirme", "İyileştirme kazanımları, işlem geçmişi ve uzman önerileri"],
     ]
-    el.append(_table(toc_rows, [6.3 * cm, 11.5 * cm], font=8))
+    el.append(_T(toc_rows, [6.3 * cm, 11.5 * cm], font=8))
     el.append(PageBreak())
 
     # ===================================================== 2. DOSYA BİLGİLERİ & 3. KPI KARTLARI
-    el.append(Paragraph("1. Dosya Bilgileri", H2))
+    el.append(_P("1. Dosya Bilgileri", H2))
     type_summary = ", ".join(f"{k}: {v}" for k, v in ov.get("type_counts", {}).items()) or "-"
+    mem_str = f"{ov['memory_mb']:.2f} MB" if is_en else f"{ov['memory_mb']:.2f} MB".replace(".", ",")
     meta_rows = [
         ["Alan", "Değer", "Alan", "Değer"],
         ["Dosya Adı", Paragraph(_esc(source_name or "-"), S), "Yükleme Tarihi", uploaded_at or now_str],
-        ["Çalışma Sayfası", Paragraph(_esc(sheet_name or "Ana Tablo"), S), "Rapor Üretim Zamanı", now_str],
-        ["Satır × Sütun", f"{fmt_int(ov['rows'])} × {fmt_int(ov['cols'])}", "Bellek Kullanımı", f"{ov['memory_mb']:.2f} MB".replace(".", ",")],
+        ["Çalışma Sayfası", Paragraph(_esc(sheet_name or _t("Ana Tablo")), S), "Rapor Üretim Zamanı", now_str],
+        ["Satır × Sütun", f"{fmt_int(ov['rows'])} × {fmt_int(ov['cols'])}", "Bellek Kullanımı", mem_str],
         ["Sayısal Sütun Sayısı", str(ov["numeric_cols"]), "Algılanan Tür Dağılımı", Paragraph(_esc(type_summary), S)],
     ]
-    el.append(_table(meta_rows, [3.6 * cm, 5.3 * cm, 3.8 * cm, 5.1 * cm], font=8))
+    el.append(_T(meta_rows, [3.6 * cm, 5.3 * cm, 3.8 * cm, 5.1 * cm], font=8))
 
-    el.append(Paragraph("2. Temel Performans Göstergeleri (KPI Kartları)", H2))
-    kpi_tbl = _table(
+    el.append(_P("2. Temel Performans Göstergeleri (KPI Kartları)", H2))
+    kpi_tbl = _T(
         [
             ["Toplam Kayıt", "Toplam Sütun", "Eksik Veri Oranı", "Yinelenen Kayıt", "Tespit Edilen Hata", "Veri Kalite Puanı"],
             [
                 fmt_int(ov["rows"]),
                 fmt_int(ov["cols"]),
-                f"%{fmt_num(ov['missing_pct'])}",
+                f"{fmt_num(ov['missing_pct'])}%" if is_en else f"%{fmt_num(ov['missing_pct'])}",
                 fmt_int(ov["duplicates"]),
                 fmt_int(err_total),
                 f"{score:.0f}/100 ({q['grade']})",
@@ -370,20 +427,29 @@ def export_pdf(
     el.append(kpi_tbl)
 
     # ===================================================== 4. VERİ KALİTE PUANI
-    el.append(Paragraph("3. Veri Kalite Puanı ve Alt Bileşenler", H2))
+    el.append(_P("3. Veri Kalite Puanı ve Alt Bileşenler", H2))
     el.append(Paragraph(
-        f"Veri setinin genel kalite skoru <b>{score:.1f}/100 (Not: {q['grade']})</b> olarak hesaplanmıştır. "
-        "Puan; tamlık, tekillik, geçerlilik, tür tutarlılığı, aykırı değer yoğunluğu ve sütun adı düzeni ağırlıklandırılmasıyla üretilir.",
+        (
+            f"Overall dataset quality score is <b>{score:.1f}/100 (Grade: {q['grade']})</b>. "
+            "The score combines completeness, uniqueness, validity, type consistency, outlier density and column naming hygiene."
+        )
+        if is_en
+        else (
+            f"Veri setinin genel kalite skoru <b>{score:.1f}/100 (Not: {q['grade']})</b> olarak hesaplanmıştır. "
+            "Puan; tamlık, tekillik, geçerlilik, tür tutarlılığı, aykırı değer yoğunluğu ve sütun adı düzeni ağırlıklandırılmasıyla üretilir."
+        ),
         N,
     ))
     el.append(Spacer(1, 4))
     comp_rows = [["Kalite Boyutu", "Alınan Puan", "Maksimum Puan", "Başarı Oranı (%)"]]
     for k_c, v_c in q["components"].items():
-        comp_rows.append([k_c, str(v_c["puan"]).replace(".", ","), str(v_c["maks"]), f"%{v_c['oran']:.1f}".replace(".", ",")])
-    el.append(_table(comp_rows, [7.8 * cm, 3.2 * cm, 3.3 * cm, 3.5 * cm], font=8.2))
+        sc_str = str(v_c["puan"]) if is_en else str(v_c["puan"]).replace(".", ",")
+        rt_str = f"{v_c['oran']:.1f}%" if is_en else f"%{v_c['oran']:.1f}".replace(".", ",")
+        comp_rows.append([_t(k_c), sc_str, str(v_c["maks"]), rt_str])
+    el.append(_T(comp_rows, [7.8 * cm, 3.2 * cm, 3.3 * cm, 3.5 * cm], font=8.2))
 
     # ===================================================== 5. EKSİK VERİ ANALİZİ
-    el.append(Paragraph("4. Eksik Veri Analizi", H2))
+    el.append(_P("4. Eksik Veri Analizi", H2))
     miss_list = [
         (c, p["eksik"], p["eksik_oran"], p["tür"])
         for c, p in analysis.profiles.items()
@@ -394,41 +460,50 @@ def export_pdf(
         m_rows = [["Sütun Adı", "Veri Türü", "Eksik Hücre Sayısı", "Eksik Oranı (%)", "Etki Değerlendirmesi"]]
         for c, m_cnt, m_pct, m_kind in miss_list[:20]:
             impact = "Kritik (Yüksek Kayıp)" if m_pct >= 30 else "Orta (Doldurma Önerilir)" if m_pct >= 5 else "Düşük"
-            m_rows.append([Paragraph(_esc(c), S), m_kind, fmt_int(m_cnt), f"%{m_pct:.2f}".replace(".", ","), impact])
-        el.append(_table(m_rows, [4.5 * cm, 2.5 * cm, 3.2 * cm, 3.0 * cm, 4.6 * cm], font=7.8))
+            pct_s = f"{m_pct:.2f}%" if is_en else f"%{m_pct:.2f}".replace(".", ",")
+            m_rows.append([Paragraph(_esc(c), S), m_kind, fmt_int(m_cnt), pct_s, _t(impact)])
+        el.append(_T(m_rows, [4.5 * cm, 2.5 * cm, 3.2 * cm, 3.0 * cm, 4.6 * cm], font=7.8))
     else:
-        el.append(Paragraph("Veri setindeki hiçbir sütunda eksik (boş) hücre bulunmamaktadır (%100 veri tamlığı).", N))
+        el.append(_P("Veri setindeki hiçbir sütunda eksik (boş) hücre bulunmamaktadır (%100 veri tamlığı).", N))
 
     el.append(PageBreak())
 
     # ===================================================== 6. HATA ANALİZİ (Hata Dedektörü)
-    el.append(Paragraph("5. Otomatik Hata Dedektörü Analizi", H2))
+    el.append(_P("5. Otomatik Hata Dedektörü Analizi", H2))
     el.append(Paragraph(
-        f"Önem dağılımı: <b>Kritik: {sev_counts['Kritik']}</b> • <b>Yüksek: {sev_counts['Yüksek']}</b> • "
-        f"<b>Orta: {sev_counts['Orta']}</b> • <b>Düşük: {sev_counts['Düşük']}</b> "
-        f"(Toplam {error_report.total_groups} kural grubu, {fmt_int(err_total)} etkilenen öğe).",
+        (
+            f"Severity breakdown: <b>Critical: {sev_counts['Kritik']}</b> • <b>High: {sev_counts['Yüksek']}</b> • "
+            f"<b>Medium: {sev_counts['Orta']}</b> • <b>Low: {sev_counts['Düşük']}</b> "
+            f"({error_report.total_groups} rule groups, {fmt_int(err_total)} affected items in total)."
+        )
+        if is_en
+        else (
+            f"Önem dağılımı: <b>Kritik: {sev_counts['Kritik']}</b> • <b>Yüksek: {sev_counts['Yüksek']}</b> • "
+            f"<b>Orta: {sev_counts['Orta']}</b> • <b>Düşük: {sev_counts['Düşük']}</b> "
+            f"(Toplam {error_report.total_groups} kural grubu, {fmt_int(err_total)} etkilenen öğe)."
+        ),
         N,
     ))
     el.append(Spacer(1, 4))
     if error_report.errors:
         e_rows = [["Önem", "Hata Türü", "İlgili Sütun", "Etk.", "Örnek Değerler", "Önerilen Çözüm", "Güven"]]
         for e in error_report.errors[:25]:
-            ex_txt = "; ".join(f"{x['mevcut']} → {x['önerilen']}" for x in e.examples[:2])
+            ex_txt = "; ".join(f"{x['mevcut']} → {_t(str(x['önerilen']))}" for x in e.examples[:2])
             e_rows.append([
-                e.severity,
-                Paragraph(_esc(e.error_type), S),
+                _t(e.severity),
+                Paragraph(_esc(_t(e.error_type)), S),
                 Paragraph(_esc(e.column), S),
                 fmt_int(e.affected_count),
                 Paragraph(_esc(ex_txt or "-"), S),
-                Paragraph(_esc(e.suggested_fix), S),
-                f"%{e.confidence}",
+                Paragraph(_esc(_t(e.suggested_fix)), S),
+                f"{e.confidence}%" if is_en else f"%{e.confidence}",
             ])
-        el.append(_table(e_rows, [1.5 * cm, 2.8 * cm, 2.5 * cm, 1.3 * cm, 3.8 * cm, 4.6 * cm, 1.3 * cm], font=7.2))
+        el.append(_T(e_rows, [1.5 * cm, 2.8 * cm, 2.5 * cm, 1.3 * cm, 3.8 * cm, 4.6 * cm, 1.3 * cm], font=7.2))
     else:
-        el.append(Paragraph("Hata Dedektörü herhangi bir veri hatası veya iş kuralı ihlali tespit etmedi.", N))
+        el.append(_P("Hata Dedektörü herhangi bir veri hatası veya iş kuralı ihlali tespit etmedi.", N))
 
     # ===================================================== 7. AYKIRI DEĞER ANALİZİ
-    el.append(Paragraph("6. Aykırı Değer (Outlier) Analizi", H2))
+    el.append(_P("6. Aykırı Değer (Outlier) Analizi", H2))
     active_outliers = [(c, o) for c, o in analysis.outliers.items() if o["count"] > 0]
     active_outliers.sort(key=lambda kv: -kv[1]["count"])
     if active_outliers:
@@ -438,18 +513,18 @@ def export_pdf(
             o_rows.append([
                 Paragraph(_esc(c), S),
                 fmt_int(o["count"]),
-                f"%{o['pct']:.2f}".replace(".", ","),
+                f"{o['pct']:.2f}%" if is_en else f"%{o['pct']:.2f}".replace(".", ","),
                 fmt_num(o["lower"]) if o["lower"] is not None else "-",
                 fmt_num(o["upper"]) if o["upper"] is not None else "-",
                 fmt_num(pn.get("min", 0)) if pn else "-",
                 fmt_num(pn.get("max", 0)) if pn else "-",
             ])
-        el.append(_table(o_rows, [3.6 * cm, 2.2 * cm, 2.4 * cm, 2.5 * cm, 2.5 * cm, 2.3 * cm, 2.3 * cm], font=7.6))
+        el.append(_T(o_rows, [3.6 * cm, 2.2 * cm, 2.4 * cm, 2.5 * cm, 2.5 * cm, 2.3 * cm, 2.3 * cm], font=7.6))
     else:
-        el.append(Paragraph("Sayısal sütunlarda IQR (1,5×) sınırlarını aşan aykırı değer tespit edilmedi.", N))
+        el.append(_P("Sayısal sütunlarda IQR (1,5×) sınırlarını aşan aykırı değer tespit edilmedi.", N))
 
     # ===================================================== 8. İSTATİSTİKSEL ANALİZ
-    el.append(Paragraph("7. İstatistiksel Analiz", H2))
+    el.append(_P("7. İstatistiksel Analiz", H2))
     stat_rows = [["Sütun", "Tür", "Dolu", "Min", "Q1", "Medyan", "Ortalama", "Q3", "Maks", "Std"]]
     has_num_stats = False
     for c, p in analysis.profiles.items():
@@ -462,31 +537,32 @@ def export_pdf(
                 fmt_num(n["ortalama"]), fmt_num(n["q3"]), fmt_num(n["max"]), fmt_num(n["std"]),
             ])
     if has_num_stats:
-        el.append(_table(stat_rows, [3.0 * cm, 1.6 * cm, 1.5 * cm, 1.65 * cm, 1.65 * cm, 1.7 * cm, 1.75 * cm, 1.65 * cm, 1.65 * cm, 1.65 * cm], font=7.0))
+        el.append(_T(stat_rows, [3.0 * cm, 1.6 * cm, 1.5 * cm, 1.65 * cm, 1.65 * cm, 1.7 * cm, 1.75 * cm, 1.65 * cm, 1.65 * cm, 1.65 * cm], font=7.0))
     else:
-        # Sayısal sütun yoksa tüm sütunların özet profilini ver
-        prof_rows = [["Sütun", "Algılanan Tür", "Dolu Kayıt", "Eksik %", "Benzersiz Değer", "En Sık Değer"]]
+        prof_rows = [["Sütun", "Algılanan Tür", "Dolu Kayıt", "Eksik (%)", "Benzersiz Değer", "En Sık Değer"]]
         for c, p in list(analysis.profiles.items())[:25]:
             top_v = p["en_sık"][0]["değer"] if p.get("en_sık") else "-"
-            prof_rows.append([Paragraph(_esc(c), S), p["tür"], fmt_int(p["dolu"]), f"%{p['eksik_oran']:.1f}", fmt_int(p["benzersiz"]), Paragraph(_esc(top_v), S)])
-        el.append(_table(prof_rows, [3.8 * cm, 2.3 * cm, 2.3 * cm, 2.0 * cm, 2.6 * cm, 4.8 * cm], font=7.5))
+            prof_rows.append([Paragraph(_esc(c), S), p["tür"], fmt_int(p["dolu"]), f"{p['eksik_oran']:.1f}%" if is_en else f"%{p['eksik_oran']:.1f}", fmt_int(p["benzersiz"]), Paragraph(_esc(top_v), S)])
+        el.append(_T(prof_rows, [3.8 * cm, 2.3 * cm, 2.3 * cm, 2.0 * cm, 2.6 * cm, 4.8 * cm], font=7.5))
 
     if analysis.top_correlations:
-        el.append(Paragraph("Öne Çıkan Değişken Korelasyonları", H3))
+        el.append(_P("Öne Çıkan Değişken Korelasyonları", H3))
         c_rows = [["Değişken A", "Değişken B", "Pearson r", "İlişki Gücü ve Yönü"]]
         for tc in analysis.top_correlations[:8]:
-            c_rows.append([Paragraph(_esc(tc["a"]), S), Paragraph(_esc(tc["b"]), S), fmt_num(tc["r"]), f"{tc['güç']} {tc['yön']}"])
-        el.append(_table(c_rows, [5.2 * cm, 5.2 * cm, 2.6 * cm, 4.8 * cm], font=7.8))
+            rel_txt = f"{_t(tc['güç'])} {'positive' if tc['yön'] == 'pozitif' else 'negative'}" if is_en else f"{tc['güç']} {tc['yön']}"
+            c_rows.append([Paragraph(_esc(tc["a"]), S), Paragraph(_esc(tc["b"]), S), fmt_num(tc["r"]), rel_txt])
+        el.append(_T(c_rows, [5.2 * cm, 5.2 * cm, 2.6 * cm, 4.8 * cm], font=7.8))
 
     # ===================================================== 9. GRAFİKLER & 10. GRAFİK YORUMLARI
-    charts = _build_pdf_charts(df, analysis)
+    charts = _build_pdf_charts(df, analysis, lang=lang)
     if charts:
         el.append(PageBreak())
-        el.append(Paragraph("8. Görsel Analiz Grafikleri ve Analitik Yorumlar", H2))
+        el.append(_P("8. Görsel Analiz Grafikleri ve Analitik Yorumlar", H2))
         for ch_title, ch_comment, img_buf in charts:
-            img_h = 9.5 * cm if "Korelasyon" in ch_title else 6.4 * cm
+            img_h = 9.5 * cm if ("Korelasyon" in ch_title or "Correlation" in ch_title) else 6.4 * cm
+            c_lbl = "Chart Commentary:" if is_en else "Grafik Yorumu:"
             comment_box = Table(
-                [[Paragraph(f"<b>Grafik Yorumu:</b> {_esc(ch_comment)}", COMMENT_ST)]],
+                [[Paragraph(f"<b>{c_lbl}</b> {_esc(ch_comment)}", COMMENT_ST)]],
                 colWidths=[16.8 * cm],
             )
             comment_box.setStyle(TableStyle([
@@ -508,7 +584,7 @@ def export_pdf(
 
     # ===================================================== 11. TEMİZLEME ÖNCESİ VE SONRASI KARŞILAŞTIRMA
     el.append(PageBreak())
-    el.append(Paragraph("9. Temizleme Öncesi ve Sonrası Karşılaştırma", H2))
+    el.append(_P("9. Temizleme Öncesi ve Sonrası Karşılaştırma", H2))
     base_an = orig_analysis or analysis
     bo = base_an.overview
     bq = base_an.quality
@@ -519,64 +595,104 @@ def export_pdf(
     )
     cmp_rows = [
         ["Metrik", "Temizleme Öncesi (İlk Durum)", "Temizleme Sonrası (Güncel)", "Net Değişim / Kazanım"],
-        ["Toplam Kayıt Sayısı", fmt_int(bo["rows"]), fmt_int(ov["rows"]), f"{ov['rows'] - bo['rows']:+d} kayıt"],
-        ["Toplam Sütun Sayısı", fmt_int(bo["cols"]), fmt_int(ov["cols"]), f"{ov['cols'] - bo['cols']:+d} sütun"],
-        ["Eksik Hücre Sayısı", fmt_int(bo["missing_cells"]), fmt_int(ov["missing_cells"]), f"{ov['missing_cells'] - bo['missing_cells']:+d} hücre"],
-        ["Eksik Veri Oranı", f"%{fmt_num(bo['missing_pct'])}", f"%{fmt_num(ov['missing_pct'])}", f"{ov['missing_pct'] - bo['missing_pct']:+.2f} puan".replace(".", ",")],
-        ["Yinelenen Kayıt Sayısı", fmt_int(bo["duplicates"]), fmt_int(ov["duplicates"]), f"{ov['duplicates'] - bo['duplicates']:+d} kayıt"],
-        ["Tespit Edilen Hata / Sorun", fmt_int(b_err), fmt_int(err_total), f"{err_total - b_err:+d} öğe"],
-        ["Veri Kalite Puanı", f"{bq['score']:.1f} / 100 ({bq['grade']})", f"{score:.1f} / 100 ({q['grade']})", f"{score - bq['score']:+.1f} puan".replace(".", ",")],
-        ["Toplam Temizlenen / Düzeltilen Öğe", "0", fmt_int(cleaned_total), f"{fmt_int(cleaned_total)} işlem etkisi"],
+        ["Toplam Kayıt Sayısı", fmt_int(bo["rows"]), fmt_int(ov["rows"]), f"{ov['rows'] - bo['rows']:+d} {'rows' if is_en else 'kayıt'}"],
+        ["Toplam Sütun Sayısı", fmt_int(bo["cols"]), fmt_int(ov["cols"]), f"{ov['cols'] - bo['cols']:+d} {'cols' if is_en else 'sütun'}"],
+        ["Eksik Hücre Sayısı", fmt_int(bo["missing_cells"]), fmt_int(ov["missing_cells"]), f"{ov['missing_cells'] - bo['missing_cells']:+d} {'cells' if is_en else 'hücre'}"],
+        [
+            "Eksik Veri Oranı",
+            f"{fmt_num(bo['missing_pct'])}%" if is_en else f"%{fmt_num(bo['missing_pct'])}",
+            f"{fmt_num(ov['missing_pct'])}%" if is_en else f"%{fmt_num(ov['missing_pct'])}",
+            f"{ov['missing_pct'] - bo['missing_pct']:+.2f} pts" if is_en else f"{ov['missing_pct'] - bo['missing_pct']:+.2f} puan".replace(".", ","),
+        ],
+        ["Yinelenen Kayıt Sayısı", fmt_int(bo["duplicates"]), fmt_int(ov["duplicates"]), f"{ov['duplicates'] - bo['duplicates']:+d} {'rows' if is_en else 'kayıt'}"],
+        ["Tespit Edilen Hata / Sorun", fmt_int(b_err), fmt_int(err_total), f"{err_total - b_err:+d} {'items' if is_en else 'öğe'}"],
+        [
+            "Veri Kalite Puanı",
+            f"{bq['score']:.1f} / 100 ({bq['grade']})",
+            f"{score:.1f} / 100 ({q['grade']})",
+            f"{score - bq['score']:+.1f} pts" if is_en else f"{score - bq['score']:+.1f} puan".replace(".", ","),
+        ],
+        ["Toplam Temizlenen / Düzeltilen Öğe", "0", fmt_int(cleaned_total), f"{fmt_int(cleaned_total)} {'cleaned items' if is_en else 'işlem etkisi'}"],
     ]
-    el.append(_table(cmp_rows, [5.4 * cm, 4.1 * cm, 4.1 * cm, 4.2 * cm], font=8.0))
+    el.append(_T(cmp_rows, [5.4 * cm, 4.1 * cm, 4.1 * cm, 4.2 * cm], font=8.0))
 
     if op_log is not None and len(op_log):
-        el.append(Paragraph("Uygulanan İşlem Geçmişi Özeti", H3))
+        el.append(_P("Uygulanan İşlem Geçmişi Özeti", H3))
         log_rows = [["Zaman", "İşlem", "Sütun", "Açıklama", "Etkilenen"]]
         for r in op_log.head(80).itertuples(index=False):
             log_rows.append([
                 str(r[0])[-8:],
-                Paragraph(_esc(r[2] if len(r) > 2 else r[1]), S),
-                Paragraph(_esc(r[3] if len(r) > 3 else ""), S),
-                Paragraph(_esc(r[4] if len(r) > 4 else ""), S),
+                Paragraph(_esc(_t(str(r[2] if len(r) > 2 else r[1]))), S),
+                Paragraph(_esc(str(r[3] if len(r) > 3 else "")), S),
+                Paragraph(_esc(_t(str(r[4] if len(r) > 4 else ""))), S),
                 str(r[5] if len(r) > 5 else 0),
             ])
-        el.append(_table(log_rows, [1.8 * cm, 3.0 * cm, 2.8 * cm, 8.6 * cm, 1.6 * cm], font=7.2))
+        el.append(_T(log_rows, [1.8 * cm, 3.0 * cm, 2.8 * cm, 8.6 * cm, 1.6 * cm], font=7.2))
 
     # ===================================================== 12. GENEL DEĞERLENDİRME
-    el.append(Paragraph("10. Genel Değerlendirme ve Uzman Önerileri", H2))
-    if score >= 85 and sev_counts["Kritik"] == 0:
-        eval_text = (
-            f"Veri seti <b>{score:.1f}/100 ({q['grade']})</b> kalite skoru ile kurumsal raporlama, iş zekâsı modellemesi "
-            "ve karar destek süreçleri için <b>yüksek güvenilirlik</b> düzeyindedir."
-        )
-    elif score >= 65:
-        eval_text = (
-            f"Veri seti <b>{score:.1f}/100 ({q['grade']})</b> kalite skoruna sahiptir. Analiz sonuçları genel eğilimleri yansıtmakla birlikte, "
-            "raporda listelenen yüksek/orta öncelikli veri hatalarının ve eksik alanların giderilmesi doğruluğu artıracaktır."
-        )
+    el.append(_P("10. Genel Değerlendirme ve Uzman Önerileri", H2))
+    if is_en:
+        if score >= 85 and sev_counts["Kritik"] == 0:
+            eval_text = (
+                f"With a quality score of <b>{score:.1f}/100 ({q['grade']})</b>, this dataset offers "
+                "<b>high reliability</b> for enterprise reporting, BI modeling and decision-support workflows."
+            )
+        elif score >= 65:
+            eval_text = (
+                f"This dataset holds a quality score of <b>{score:.1f}/100 ({q['grade']})</b>. While analysis results capture general trends, "
+                "resolving the high/medium-priority issues and missing fields listed in this report will further improve accuracy."
+            )
+        else:
+            eval_text = (
+                f"With a quality score of <b>{score:.1f}/100 ({q['grade']})</b>, this dataset carries <b>critical data quality risks</b>. "
+                "Completing Error Detector and Auto Cleaning steps before financial or operational decision-making is strongly recommended."
+            )
     else:
-        eval_text = (
-            f"Veri seti <b>{score:.1f}/100 ({q['grade']})</b> kalite skoru ile <b>kritik düzeyde veri kalitesi riski</b> taşımaktadır. "
-            "Finansal veya operasyonel karar alma öncesinde Hata Dedektörü ve Otomatik Temizleme adımlarının tamamlanması önemle tavsiye edilir."
-        )
+        if score >= 85 and sev_counts["Kritik"] == 0:
+            eval_text = (
+                f"Veri seti <b>{score:.1f}/100 ({q['grade']})</b> kalite skoru ile kurumsal raporlama, iş zekâsı modellemesi "
+                "ve karar destek süreçleri için <b>yüksek güvenilirlik</b> düzeyindedir."
+            )
+        elif score >= 65:
+            eval_text = (
+                f"Veri seti <b>{score:.1f}/100 ({q['grade']})</b> kalite skoruna sahiptir. Analiz sonuçları genel eğilimleri yansıtmakla birlikte, "
+                "raporda listelenen yüksek/orta öncelikli veri hatalarının ve eksik alanların giderilmesi doğruluğu artıracaktır."
+            )
+        else:
+            eval_text = (
+                f"Veri seti <b>{score:.1f}/100 ({q['grade']})</b> kalite skoru ile <b>kritik düzeyde veri kalitesi riski</b> taşımaktadır. "
+                "Finansal veya operasyonel karar alma öncesinde Hata Dedektörü ve Otomatik Temizleme adımlarının tamamlanması önemle tavsiye edilir."
+            )
     el.append(Paragraph(eval_text, N))
     el.append(Spacer(1, 6))
 
     recs = []
     if sev_counts["Kritik"] > 0 or sev_counts["Yüksek"] > 0:
-        recs.append(f"Hata Dedektörü'nde tespit edilen {sev_counts['Kritik']} kritik ve {sev_counts['Yüksek']} yüksek öncelikli kural ihlalini satır bazında inceleyip düzeltin.")
+        recs.append(
+            f"Review and fix the {sev_counts['Kritik']} critical and {sev_counts['Yüksek']} high-priority rule violations in Error Detector."
+            if is_en
+            else f"Hata Dedektörü'nde tespit edilen {sev_counts['Kritik']} kritik ve {sev_counts['Yüksek']} yüksek öncelikli kural ihlalini satır bazında inceleyip düzeltin."
+        )
     if ov["missing_pct"] >= 5:
-        recs.append("Eksik veri oranı yüksek sütunlarda veri toplama doğrulama kurallarını (zorunlu alan kontrolü) sıkılaştırın.")
+        recs.append(_t("Eksik veri oranı yüksek sütunlarda veri toplama doğrulama kurallarını (zorunlu alan kontrolü) sıkılaştırın."))
     if ov["duplicates"] > 0:
-        recs.append(f"Tablodaki {fmt_int(ov['duplicates'])} yinelenen kaydı kullanıcı onayıyla tekilleştirerek toplamlarda çift sayım riskini önleyin.")
+        recs.append(
+            f"Deduplicate the {fmt_int(ov['duplicates'])} repeated rows with user approval to avoid double counting in totals."
+            if is_en
+            else f"Tablodaki {fmt_int(ov['duplicates'])} yinelenen kaydı kullanıcı onayıyla tekilleştirerek toplamlarda çift sayım riskini önleyin."
+        )
     if active_outliers:
-        recs.append(f"'{active_outliers[0][0]}' başta olmak üzere aykırı değer barındıran sayısal sütunlarda ortalama yerine medyan bazlı KPI takibi yapın.")
+        recs.append(
+            f"Track median-based KPIs rather than means on numeric columns containing outliers such as '{active_outliers[0][0]}'."
+            if is_en
+            else f"'{active_outliers[0][0]}' başta olmak üzere aykırı değer barındıran sayısal sütunlarda ortalama yerine medyan bazlı KPI takibi yapın."
+        )
     if not recs:
-        recs.append("Mevcut veri kalitesi standartlarını korumak için periyodik veri yüklemelerinde aynı doğrulama kurallarını sürdürün.")
+        recs.append(_t("Mevcut veri kalitesi standartlarını korumak için periyodik veri yüklemelerinde aynı doğrulama kurallarını sürdürün."))
 
+    rec_lbl = "Recommendation" if is_en else "Öneri"
     for idx_r, r_txt in enumerate(recs, 1):
-        el.append(Paragraph(f"<b>Öneri {idx_r}:</b> {_esc(r_txt)}", N))
+        el.append(Paragraph(f"<b>{rec_lbl} {idx_r}:</b> {_esc(r_txt)}", N))
         el.append(Spacer(1, 3))
 
     doc.build(el, onFirstPage=_draw_page, onLaterPages=_draw_page)

@@ -95,7 +95,12 @@ def format_bytes(n: float) -> str:
     return f"{n:.1f} GB"
 
 
+NUM_LANG = "tr"   # utils.i18n.set_runtime_lang tarafından güncellenir (tr: 1.234,5 • en: 1,234.5)
+
+
 def fmt_int(n: float) -> str:
+    if NUM_LANG == "en":
+        return f"{int(n):,}"
     return f"{int(n):,}".replace(",", ".")
 
 
@@ -103,6 +108,8 @@ def fmt_num(x: float, digits: int = 2) -> str:
     if x is None or (isinstance(x, float) and np.isnan(x)):
         return "-"
     s = f"{x:,.{digits}f}"
+    if NUM_LANG == "en":
+        return s
     return s.replace(",", "X").replace(".", ",").replace("X", ".")
 
 

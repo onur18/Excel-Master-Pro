@@ -12,6 +12,7 @@ from dashboard.chart_generator import _style
 from dashboard.dashboard_builder import build_dashboard
 from exporters.html_exporter import dashboard_to_html
 from ui.common import kpi_cards, page_header, require_data
+from utils import i18n
 from ui.state import (
     active_key,
     get_analysis,
@@ -29,7 +30,7 @@ def get_dashboard(key: str):
     cache = st.session_state.setdefault("dash_cache", {})
     ver_num = w.versions.get(key, 0)
     cl_tot = w.cleaned_totals.get(key, 0)
-    ver_sig = (ver_num, cl_tot)
+    ver_sig = (ver_num, cl_tot, i18n.get_lang())
     if cache.get(key, (None,))[0] == ver_sig:
         return cache[key][1]
 
@@ -47,6 +48,7 @@ def get_dashboard(key: str):
         prev_analysis=prev_an,
         prev_error_count=prev_err,
     )
+    i18n.localize_dashboard(d)
     cache[key] = (ver_sig, d)
     return d
 

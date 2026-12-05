@@ -25,6 +25,7 @@ from ui.state import (
     ws,
 )
 from ui.upload import ingest_path
+from utils import i18n
 from utils.helpers import fmt_int
 from utils.validators import safe_filename
 
@@ -277,19 +278,22 @@ def render() -> None:
     else:
         trs = []
         for e in err_rep.errors[:8]:
+            raw_after = i18n.tr_text(str(e.examples[0].get("önerilen", ""))) if (e.examples and e.examples[0].get("önerilen") is not None) else None
             ex_txt = (
-                f"{e.examples[0].get('mevcut', '')} → {e.examples[0].get('önerilen', '')}"
-                if e.examples and e.examples[0].get("önerilen") is not None
+                f"{e.examples[0].get('mevcut', '')} → {raw_after}"
+                if raw_after is not None
                 else (str(e.examples[0].get("mevcut", "")) if e.examples else "—")
             )
+            fix_txt = str(i18n.tr_text(e.suggested_fix))
+            err_type_txt = str(i18n.tr_text(e.error_type))
             trs.append(
                 f"<tr>"
                 f"<td>{severity_badge(e.severity)}</td>"
-                f"<td><b>{html.escape(e.error_type)}</b></td>"
+                f"<td><b>{html.escape(err_type_txt)}</b></td>"
                 f"<td style='color:#22D3EE;font-weight:600'>{html.escape(e.column)}</td>"
                 f"<td>{fmt_int(e.affected_count)}</td>"
                 f"<td style='color:#94A3B8'>{html.escape(ex_txt[:58])}</td>"
-                f"<td>{html.escape(e.suggested_fix[:78])}</td>"
+                f"<td>{html.escape(fix_txt[:82])}</td>"
                 f"<td><b>%{e.confidence}</b></td>"
                 f"</tr>"
             )

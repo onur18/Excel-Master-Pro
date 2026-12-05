@@ -30,6 +30,7 @@ from ui import (  # noqa: E402
     settings,
 )
 from ui.state import active_key, get_analysis, ws  # noqa: E402
+from utils import i18n  # noqa: E402
 from utils.helpers import fmt_int, fmt_num  # noqa: E402
 from utils.logger import get_logger  # noqa: E402
 
@@ -65,6 +66,8 @@ PAGES = {
 
 
 def main() -> None:
+    i18n.patch_streamlit()
+    i18n.init_language()
     common.inject_css()
     settings.apply_runtime_settings()
 
@@ -76,6 +79,7 @@ def main() -> None:
             f'</div>',
             unsafe_allow_html=True,
         )
+        i18n.render_language_selector()
         page = st.radio(
             "Sol Menü",
             config.MENU_ITEMS,

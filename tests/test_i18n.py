@@ -1,0 +1,101 @@
+"""Çok dilli arayüz (🇹🇷 Türkçe / 🇬🇧 English) ve bayraklı dil seçici testleri."""
+from __future__ import annotations
+
+import io
+import openpyxl
+from streamlit.testing.v1 import AppTest
+
+import config
+from utils import i18n
+
+
+def test_flag_svg_css_and_translation_safety():
+    """Bayrak SVG'leri mevcut olmalı ve kullanıcı veri sütun adları cümle içinde bozulmamalı."""
+    assert "data:image/svg+xml;base64," in i18n.LANG_CSS
+    assert ".st-key-topbar_lang_tr button::before" in i18n.LANG_CSS
+    assert ".st-key-topbar_lang_en button::before" in i18n.LANG_CSS
+
+    # Formül ve dinamik analiz cümlelerinde gerçek sütun adları korunmalı
+    fx_help = (
+        'Sütunları **[Sütun Adı]** biçiminde yazın. Örnek: `[Adet] * [Birim Fiyat] * 1.2`, '
+        '`IF([Toplam] > 1000, "Yüksek", "Normal")`, `ROUND([Toplam] / [Adet], 2)`, `YEAR([Tarih])`. '
+        'Desteklenen: `+ - * / ^ %`, karşılaştırma, `AND/OR`, '
+        '`IF, ROUND, ABS, SQRT, LOG, EXP, MIN, MAX, SUM, AVERAGE, UPPER, LOWER, LEN, CONCAT, YEAR, MONTH, DAY`.'
+    )
+    en_fx = i18n.tr_text(fx_help, "en")
+    assert "[Adet] * [Birim Fiyat]" in en_fx
+    assert "Reference columns" in en_fx
+
+    ins = "'Şehir' kırılımında en yüksek Birim Fiyat katkısı %8,2 pay ile 'ANKARA' grubuna ait,"
+    en_ins = i18n.tr_text(ins, "en")
+    assert "In the 'Şehir' breakdown" in en_ins
+    assert "8.2%" in en_ins
+
+
+def test_topbar_flag_switcher_and_all_11_pages_in_english():
+    """Üst bardaki Türk ve İngiliz bayraklı butonlarla dil geçişi ve 11 sayfanın İngilizce çalışması."""
+    at = AppTest.from_file("app.py", default_timeout=90)
+    at.run()
+    assert not at.exception, at.exception
+    assert at.session_state["lang"] == "tr"
+
+    # Üst barda her iki bayraklı dil butonu yer almalı
+    tr_top = at.button(key="topbar_lang_tr")
+    en_top = at.button(key="topbar_lang_en")
+    assert tr_top.label == "Türkçe"
+    assert en_top.label == "English"
+
+    # İngiliz bayraklı butona tıkla -> tüm arayüz İngilizce olmalı
+    en_top.click()
+    at.run()
+    assert not at.exception, at.exception
+    assert at.session_state["lang"] == "en"
+
+    all_md = "\n".join(m.value for m in at.markdown)
+    assert "File Name" in all_md
+    assert "Active Worksheet" in all_md
+    assert at.button(key="topbar_report_cta").label == "📑 Generate Report"
+
+    # Örnek veriyi İngilizce modda yükle
+    load_btns = [b for b in at.button if "Load sample sales data" in b.label]
+    assert load_btns
+    load_btns[0].click()
+    at.run()
+    assert not at.exception and not at.error
+
+    # 11 menü sayfasının tamamını İngilizce modda gez
+    for menu_name in config.MENU_ITEMS:
+        at.sidebar.radio(key="nav_page").set_value(menu_name)
+        at.run()
+        assert not at.exception, f"{menu_name} EN exception: {at.exception}"
+        assert not at.error, f"{menu_name} EN error: {[e.value for e in at.error]}"
+
+    # İngilizce modda Profesyonel Rapor Oluştur -> HTML, PDF ve Excel İngilizce üretilmeli
+    at.sidebar.radio(key="nav_page").set_value("Raporlama")
+    at.run()
+    rep_btns = [b for b in at.button if "Generate Professional Report" in b.label]
+    assert rep_btns
+    rep_btns[0].click()
+    at.run()
+    assert not at.exception and not at.error
+
+    rep_dict = at.session_state["reports"][2]
+    assert "analysis_report" in rep_dict["pdf"][1]
+    assert rep_dict["pdf"][0].startswith(b"%PDF-")
+
+    html_out = rep_dict["html"][0].decode("utf-8")
+    assert '<html lang="en">' in html_out
+    assert "Interactive BI Dashboard" in html_out
+    assert "Smart Analysis Comments" in html_out
+
+    wb = openpyxl.load_workbook(io.BytesIO(rep_dict["xlsx"][0]), read_only=True)
+    assert "Quality Report" in wb.sheetnames
+    wb.close()
+
+    # Türk bayraklı üst bar butonuna tıkla -> Türkçe'ye geri dönmeli
+    at.button(key="topbar_lang_tr").click()
+    at.run()
+    assert not at.exception and not at.error
+    assert at.session_state["lang"] == "tr"
+    assert at.button(key="topbar_report_cta").label == "📑 Rapor Oluştur"
+    i18n.set_runtime_lang("tr")

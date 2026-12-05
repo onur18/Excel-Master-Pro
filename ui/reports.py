@@ -26,7 +26,7 @@ from ui.state import (
     get_original_error_report,
     ws,
 )
-from utils import history
+from utils import history, i18n
 from utils.helpers import fmt_int, fmt_num
 from utils.validators import safe_filename
 
@@ -46,12 +46,20 @@ def build_all(key: str, cb=None) -> dict[str, tuple[bytes, str, str]]:
     orig_an = get_original_analysis(key)
     orig_err = get_original_error_report(key)
 
+    lang = i18n.get_lang()
+    is_en = lang == "en"
     base = safe_filename(
         str(src.get("file", key)).rsplit(".", 1)[0] + "_" + str(src.get("sheet", ""))
-    )[:60].strip("_ ") or "rapor"
+    )[:60].strip("_ ") or ("report" if is_en else "rapor")
     stamp = datetime.now().strftime("%Y%m%d_%H%M")
     log_df = w.logs[key].to_dataframe()
     out: dict[str, tuple[bytes, str, str]] = {}
+
+    sfx = (
+        {"pdf": "analysis_report", "html": "interactive_dashboard", "xlsx": "clean_data", "quality": "data_quality_report", "ops": "operation_history", "csv": "clean_data"}
+        if is_en
+        else {"pdf": "analiz_raporu", "html": "interaktif_dashboard", "xlsx": "temiz_veri", "quality": "veri_kalite_raporu", "ops": "islem_gecmisi", "csv": "temiz_veri"}
+    )
 
     steps = [
         ("Profesyonel PDF analiz raporu hazırlanıyor...", "pdf"),
@@ -79,7 +87,7 @@ def build_all(key: str, cb=None) -> dict[str, tuple[bytes, str, str]]:
                 uploaded_at=src.get("uploaded_at"),
                 sheet_name=src.get("sheet"),
             )
-            out["pdf"] = (pdf_bytes, f"{base}_analiz_raporu_{stamp}.pdf", "application/pdf")
+            out["pdf"] = (pdf_bytes, f"{base}_{sfx['pdf']}_{stamp}.pdf", "application/pdf")
 
         elif what == "html":
             d = get_dashboard(key)
@@ -89,29 +97,30 @@ def build_all(key: str, cb=None) -> dict[str, tuple[bytes, str, str]]:
                 error_report=err_rep,
                 analysis=an,
             ).encode("utf-8")
-            out["html"] = (html_bytes, f"{base}_interaktif_dashboard_{stamp}.html", "text/html")
+            out["html"] = (html_bytes, f"{base}_{sfx['html']}_{stamp}.html", "text/html")
 
         elif what == "xlsx":
             xlsx_bytes = export_excel(df, an, log_df, w.removed[key], w.lost[key])
-            out["xlsx"] = (xlsx_bytes, f"{base}_temiz_veri_{stamp}.xlsx", XLSX)
+            out["xlsx"] = (xlsx_bytes, f"{base}_{sfx['xlsx']}_{stamp}.xlsx", XLSX)
 
         elif what == "quality":
             qf = quality_frames(an, df)
             err_df = err_rep.to_dataframe()
             extra_q = {**qf, "Hata Dedektörü": err_df if not err_df.empty else pd.DataFrame({"Bilgi": ["Hata tespit edilmedi"]})}
-            summary_sheet = qf.get("Kalite Puanı", pd.DataFrame({"Bilgi": ["Kalite Özeti"]}))
-            extra_rest = {k: v for k, v in extra_q.items() if k != "Kalite Puanı"}
-            q_bytes = export_excel(summary_sheet, sheet_name="Kalite Puanı", extra_sheets=extra_rest)
-            out["quality"] = (q_bytes, f"{base}_veri_kalite_raporu_{stamp}.xlsx", XLSX)
+            summary_sheet = qf.get("Kalite Puanı", qf.get("Özet", pd.DataFrame({"Bilgi": ["Kalite Özeti"]})))
+            extra_rest = {k: v for k, v in extra_q.items() if k not in ("Kalite Puanı", "Özet")}
+            q_bytes = export_excel(summary_sheet, sheet_name="Quality Score" if is_en else "Kalite Puanı", extra_sheets=extra_rest)
+            out["quality"] = (q_bytes, f"{base}_{sfx['quality']}_{stamp}.xlsx", XLSX)
 
         elif what == "ops":
-            ops_frame = log_df if len(log_df) else pd.DataFrame({"Bilgi": ["Bu tabloda henüz temizleme/düzenleme işlemi uygulanmadı."]})
-            ops_bytes = export_excel(ops_frame, sheet_name="İşlem Geçmişi")
-            out["ops"] = (ops_bytes, f"{base}_islem_gecmisi_{stamp}.xlsx", XLSX)
+            no_op_msg = "No cleaning/editing operation has been applied to this table yet." if is_en else "Bu tabloda henüz temizleme/düzenleme işlemi uygulanmadı."
+            ops_frame = log_df if len(log_df) else pd.DataFrame({"Info" if is_en else "Bilgi": [no_op_msg]})
+            ops_bytes = export_excel(ops_frame, sheet_name="Operation History" if is_en else "İşlem Geçmişi")
+            out["ops"] = (ops_bytes, f"{base}_{sfx['ops']}_{stamp}.xlsx", XLSX)
 
         elif what == "csv":
             data, changed = to_csv_bytes(df, get_setting("csv_sep"), get_setting("csv_encoding"), get_setting("csv_decimal"))
-            out["csv"] = (data, f"{base}_temiz_veri_{stamp}.csv", "text/csv")
+            out["csv"] = (data, f"{base}_{sfx['csv']}_{stamp}.csv", "text/csv")
             out["_csv_changed"] = (b"", str(changed), "")
 
     if cb:
@@ -226,12 +235,13 @@ def render() -> None:
     res = stored[2]
     zip_payload = build_zip_bytes(res)
     base_zip = safe_filename(str(w.sources[key].get("file", "excel_master_pro")).rsplit(".", 1)[0])[:45] or "excel_master_pro"
+    zip_fname = f"{base_zip}_professional_report_pack.zip" if i18n.get_lang() == "en" else f"{base_zip}_profesyonel_rapor_paketi.zip"
 
     st.success(f"✅ Tüm profesyonel raporlar hazırlandı ve `{config.EXPORTS_DIR}` klasörüne de yedeklendi.")
     st.download_button(
         f"📦 Tüm Raporları Tek ZIP Dosyasında İndir ({len(zip_payload) / 1024:.0f} KB)",
         zip_payload,
-        f"{base_zip}_profesyonel_rapor_paketi.zip",
+        zip_fname,
         "application/zip",
         type="primary",
         width="stretch",

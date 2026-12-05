@@ -1,6 +1,7 @@
 """Dashboard'u tek dosyalık, çevrimdışı çalışan kurumsal SaaS BI HTML raporu olarak dışa aktarır."""
 from __future__ import annotations
 
+import copy
 import html
 from datetime import datetime
 
@@ -8,6 +9,7 @@ import plotly.io as pio
 
 import config
 from dashboard.dashboard_builder import Dashboard
+from utils import i18n
 
 CSS = """
 *{box-sizing:border-box}
@@ -47,17 +49,28 @@ table.gov{width:100%;border-collapse:collapse;font-size:12.5px}
 table.gov th{text-align:left;padding:10px;color:#94A3B8;border-bottom:1px solid #1E3456;font-weight:600}
 table.gov td{padding:9px 10px;border-bottom:1px solid rgba(30,52,86,.55)}
 .sev{padding:2px 9px;border-radius:99px;font-size:11px;font-weight:700}
-.sev-Kritik{background:rgba(244,63,94,.2);color:#FB7185}
-.sev-Yüksek{background:rgba(239,68,68,.18);color:#F87171}
-.sev-Orta{background:rgba(245,158,11,.18);color:#FBBF24}
-.sev-Düşük{background:rgba(6,182,212,.18);color:#22D3EE}
+.sev-Kritik,.sev-Critical{background:rgba(244,63,94,.2);color:#FB7185}
+.sev-Yüksek,.sev-High{background:rgba(239,68,68,.18);color:#F87171}
+.sev-Orta,.sev-Medium{background:rgba(245,158,11,.18);color:#FBBF24}
+.sev-Düşük,.sev-Low{background:rgba(6,182,212,.18);color:#22D3EE}
 footer{padding:24px;text-align:center;color:#64748B;font-size:12px;border-top:1px solid rgba(30,52,86,.5);margin-top:16px}
 @media(max-width:1100px){.kpis{grid-template-columns:repeat(3,1fr)}.bento,.grid{grid-template-columns:1fr}}
 @media(max-width:640px){.kpis{grid-template-columns:repeat(2,1fr)}.wrap,header{padding:16px}}
 """
 
 
-def dashboard_to_html(d: Dashboard, source_name: str = "", *, error_report=None, analysis=None) -> str:
+def dashboard_to_html(d: Dashboard, source_name: str = "", *, error_report=None, analysis=None, lang: str | None = None) -> str:
+    lang = lang or i18n.get_lang()
+    is_en = lang == "en"
+    _t = lambda s: str(i18n.tr_text(s, lang))
+
+    if is_en:
+        d = copy.copy(d)
+        d.kpis = [dict(k) for k in d.kpis]
+        d.insights = [dict(ins) for ins in d.insights]
+        d.charts = [copy.copy(ch) for ch in d.charts]
+        i18n.localize_dashboard(d, lang)
+
     kpi_html_parts = []
     for k in d.kpis:
         delta_html = (
@@ -81,17 +94,22 @@ def dashboard_to_html(d: Dashboard, source_name: str = "", *, error_report=None,
         ins_rows = "".join(
             f'<div class="ins-item"><span class="dot {i.get("level", "info")}"></span><span>{html.escape(i["text"])}</span></div>'
             for i in d.insights
-        ) or '<div class="ins-item"><span class="dot info"></span><span>Analiz yorumu bulunmuyor.</span></div>'
+        ) or f'<div class="ins-item"><span class="dot info"></span><span>{_t("Analiz yorumu bulunmuyor.")}</span></div>'
+        pct_fmt = (lambda p: f"{p:.1f}%") if is_en else (lambda p: f"%{p:.1f}")
         cat_rows = "".join(
             f'<div class="cat-row"><div class="cat-head"><span><b>{html.escape(c["name"])}</b></span>'
-            f'<span style="color:#22D3EE">%{c["pct"]:.1f} ({html.escape(c["value"])})</span></div>'
+            f'<span style="color:#22D3EE">{pct_fmt(c["pct"])} ({html.escape(c["value"])})</span></div>'
             f'<div class="bar-bg"><div class="bar-fill" style="width:{min(100.0, c["pct"]):.1f}%"></div></div></div>'
             for c in d.top_categories
-        ) or '<p style="color:#94A3B8;font-size:13px">Kategorik dağılım alanı bulunmuyor.</p>'
-        cat_title = f"Öne Çıkan Kategoriler ({html.escape(d.top_categories[0]['column'])})" if d.top_categories else "Kategori Özeti"
+        ) or f'<p style="color:#94A3B8;font-size:13px">{_t("Kategorik dağılım alanı bulunmuyor.")}</p>'
+        if d.top_categories:
+            col_e = html.escape(d.top_categories[0]["column"])
+            cat_title = f"Top Categories ({col_e})" if is_en else f"Öne Çıkan Kategoriler ({col_e})"
+        else:
+            cat_title = _t("Kategori Özeti")
         bento_html = (
             f'<div class="bento">'
-            f'<div class="panel"><h3>✨ Akıllı Analiz Yorumları</h3>{ins_rows}</div>'
+            f'<div class="panel"><h3>{_t("✨ Akıllı Analiz Yorumları")}</h3>{ins_rows}</div>'
             f'<div class="panel"><h3>📌 {cat_title}</h3>{cat_rows}</div>'
             f'</div>'
         )
@@ -114,30 +132,39 @@ def dashboard_to_html(d: Dashboard, source_name: str = "", *, error_report=None,
     err_html = ""
     if error_report is not None and getattr(error_report, "errors", None):
         trs = "".join(
-            f'<tr><td><span class="sev sev-{html.escape(e.severity)}">{html.escape(e.severity)}</span></td>'
-            f'<td><b>{html.escape(e.error_type)}</b></td>'
+            f'<tr><td><span class="sev sev-{html.escape(_t(e.severity))}">{html.escape(_t(e.severity))}</span></td>'
+            f'<td><b>{html.escape(_t(e.error_type))}</b></td>'
             f'<td>{html.escape(e.column)}</td>'
             f'<td>{e.affected_count}</td>'
-            f'<td>{html.escape(e.suggested_fix)}</td>'
-            f'<td>%{e.confidence}</td></tr>'
+            f'<td>{html.escape(_t(e.suggested_fix))}</td>'
+            f'<td>{f"{e.confidence}%" if is_en else f"%{e.confidence}"}</td></tr>'
             for e in error_report.errors[:12]
         )
+        hdr_row = (
+            "<tr><th>Severity</th><th>Error Type</th><th>Column</th><th>Records</th><th>Suggested Fix</th><th>Confidence</th></tr>"
+            if is_en
+            else "<tr><th>Önem</th><th>Hata Türü</th><th>Sütun</th><th>Kayıt</th><th>Önerilen Çözüm</th><th>Güven</th></tr>"
+        )
         err_html = (
-            f'<div class="panel" style="margin-top:6px"><h3>🛡️ Tespit Edilen Veri Kalitesi Uyarıları</h3>'
-            f'<table class="gov"><thead><tr><th>Önem</th><th>Hata Türü</th><th>Sütun</th><th>Kayıt</th><th>Önerilen Çözüm</th><th>Güven</th></tr></thead>'
+            f'<div class="panel" style="margin-top:6px"><h3>{_t("🛡️ Tespit Edilen Veri Kalitesi Uyarıları")}</h3>'
+            f'<table class="gov"><thead>{hdr_row}</thead>'
             f'<tbody>{trs}</tbody></table></div>'
         )
 
     notes = "".join(f"<p style='color:#94A3B8;font-size:13px'>ℹ️ {html.escape(n)}</p>" for n in d.notes)
+    src_lbl = "Source" if is_en else "Kaynak"
+    pill_lbl = "Interactive BI Dashboard" if is_en else "İnteraktif BI Dashboard"
+    foot_lbl = "Data processed securely in your local environment." if is_en else "Veriler yerel ortamda güvenle işlenmiştir."
+    html_lang = "en" if is_en else "tr"
     return (
-        f'<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8">'
+        f'<!DOCTYPE html><html lang="{html_lang}"><head><meta charset="utf-8">'
         f'<meta name="viewport" content="width=device-width,initial-scale=1">'
         f'<title>{html.escape(d.title)}</title><style>{CSS}</style></head><body>'
         f'<header><div class="brand-row"><div class="logo-box">EM</div>'
         f'<div><h1>{html.escape(d.title)}</h1>'
-        f'<p>Kaynak: {html.escape(source_name)} • {datetime.now():%d.%m.%Y %H:%M}</p></div></div>'
-        f'<div class="meta-pill">{config.APP_NAME} v{config.APP_VERSION} • İnteraktif BI Dashboard</div></header>'
+        f'<p>{src_lbl}: {html.escape(source_name)} • {datetime.now():%d.%m.%Y %H:%M}</p></div></div>'
+        f'<div class="meta-pill">{config.APP_NAME} v{config.APP_VERSION} • {pill_lbl}</div></header>'
         f'<div class="wrap"><div class="kpis">{kp}</div>{notes}{bento_html}'
         f'<div class="grid">{"".join(cards)}</div>{err_html}</div>'
-        f'<footer>{config.APP_NAME} v{config.APP_VERSION} — Veriler yerel ortamda güvenle işlenmiştir.</footer></body></html>'
+        f'<footer>{config.APP_NAME} v{config.APP_VERSION} — {foot_lbl}</footer></body></html>'
     )

@@ -11,7 +11,7 @@ import config
 from core.cleaning_engine import apply_operation
 from core.column_detector import infer_column_names
 from ui.state import active_df, active_key, get_analysis, session_dir, ws
-from utils import history
+from utils import history, i18n
 from utils.helpers import fmt_int
 from utils.validators import safe_filename
 
@@ -246,7 +246,7 @@ div[data-testid="stMetric"]{
 
 
 def inject_css() -> None:
-    st.markdown(CSS, unsafe_allow_html=True)
+    st.markdown(CSS + i18n.LANG_CSS, unsafe_allow_html=True)
 
 
 def navigate_to(page: str, **state_updates) -> Callable[[], None]:
@@ -332,23 +332,37 @@ def render_topbar() -> None:
     sheet = src.get("sheet", "—")
     dot_cls = "" if key else "idle"
 
-    st.markdown(
-        f'<div class="emp-topbar">'
-        f'<div class="tb-group">'
-        f'<div class="tb-item"><span class="tb-lbl">Dosya Adı</span>'
-        f'<span class="tb-val"><span class="tb-dot {dot_cls}"></span>{html.escape(str(fname))}</span></div>'
-        f'<div class="tb-item"><span class="tb-lbl">Yükleme Tarihi</span>'
-        f'<span class="tb-val">{html.escape(str(up_date))}</span></div>'
-        f'<div class="tb-item"><span class="tb-lbl">Aktif Çalışma Sayfası</span>'
-        f'<span class="tb-val" style="color:#22D3EE">{html.escape(str(sheet))}</span></div>'
-        f'</div>'
-        f'<div class="tb-item" style="text-align:right">'
-        f'<span class="tb-lbl">Platform Durumu</span>'
-        f'<span class="tb-val" style="font-size:12px;color:#94A3B8">🔒 Yerel Güvenli İşleme • {len(w.tables)} Tablo Açık</span>'
-        f'</div>'
-        f'</div>',
-        unsafe_allow_html=True,
-    )
+    cur_lang = i18n.get_lang()
+    flag_svg = i18n.FLAG_SVG.get(cur_lang, "")
+    lang_short = i18n.LANGS.get(cur_lang, {}).get("short", "TR")
+
+    tb_main, tb_lang = st.columns([4.35, 1.45], gap="small")
+    with tb_main:
+        st.markdown(
+            f'<div class="emp-topbar" style="margin-bottom:8px">'
+            f'<div class="tb-group">'
+            f'<div class="tb-item"><span class="tb-lbl">Dosya Adı</span>'
+            f'<span class="tb-val"><span class="tb-dot {dot_cls}"></span>{html.escape(str(i18n.tr_text(fname)))}</span></div>'
+            f'<div class="tb-item"><span class="tb-lbl">Yükleme Tarihi</span>'
+            f'<span class="tb-val">{html.escape(str(up_date))}</span></div>'
+            f'<div class="tb-item"><span class="tb-lbl">Aktif Çalışma Sayfası</span>'
+            f'<span class="tb-val" style="color:#22D3EE">{html.escape(str(sheet))}</span></div>'
+            f'</div>'
+            f'<div class="tb-item" style="text-align:right">'
+            f'<span class="tb-lbl">Platform Durumu</span>'
+            f'<span class="tb-val" style="font-size:12px;color:#94A3B8">🔒 Yerel Güvenli İşleme • {len(w.tables)} Tablo Açık '
+            f'<span class="tb-lang-pill">{flag_svg} {lang_short}</span></span>'
+            f'</div>'
+            f'</div>',
+            unsafe_allow_html=True,
+        )
+    with tb_lang:
+        st.markdown(
+            '<div style="font-size:10.5px;text-transform:uppercase;letter-spacing:.07em;color:#94A3B8;'
+            'font-weight:700;margin:2px 0 5px;text-align:center">🌐 Dil / Language</div>',
+            unsafe_allow_html=True,
+        )
+        i18n.render_topbar_language_selector()
 
     # Etkileşimli Üst Kontrol Satırı: Aktif Sayfa Seçici | Dosya Değiştir / Yükle | Rapor Oluştur Butonu
     c_sel, c_up, c_rep = st.columns([2.2, 2.3, 1.3])
