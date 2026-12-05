@@ -35,7 +35,7 @@ def test_flag_svg_css_and_translation_safety():
 
 def test_topbar_flag_switcher_and_all_11_pages_in_english():
     """Üst bardaki Türk ve İngiliz bayraklı butonlarla dil geçişi ve 11 sayfanın İngilizce çalışması."""
-    at = AppTest.from_file("app.py", default_timeout=90)
+    at = AppTest.from_file(APP_PATH, default_timeout=90)
     at.run()
     assert not at.exception, at.exception
     assert at.session_state["lang"] == "tr"
