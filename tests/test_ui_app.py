@@ -1,4 +1,5 @@
 """Streamlit arayüzü uçtan uca (AppTest) Phase 2 doğrulama testleri."""
+from pathlib import Path
 from __future__ import annotations
 
 import io
@@ -11,7 +12,8 @@ from ui.reports import build_zip_bytes
 
 
 def test_streamlit_all_11_pages_and_phase2_workflows():
-    at = AppTest.from_file("app.py", default_timeout=90)
+    APP_PATH = str(Path(__file__).resolve().parent.parent / "app.py")
+    at = AppTest.from_file(APP_PATH, default_timeout=90)
     at.run()
     assert not at.exception, at.exception
 
