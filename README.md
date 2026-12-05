@@ -1,5 +1,8 @@
 ![CI](https://github.com/onur18/Excel-Master-Pro/actions/workflows/ci.yml/badge.svg)
 
+## Live demo
+[Open the sample interactive dashboard](https://onur18.github.io/Excel-Master-Pro/demo.html)
+
 # 📊 EXCEL MASTER PRO (v2.0 — Enterprise SaaS BI & Data Intelligence Platform)
 
 **EXCEL MASTER PRO** is an enterprise-grade data processing platform that automatically analyzes complex, messy, and large-scale Excel and tabular datasets, detects 13 distinct business rule and data quality errors, cleans records safely with user confirmation, merges multiple files via intelligent column mapping, and exports client-ready **Professional PDF & Interactive BI HTML** report packages in a single click.
