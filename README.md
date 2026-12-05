@@ -175,3 +175,10 @@ Client-ready deliverables generated in a single batch via the Web UI, CLI, SDK, 
 - Original files remain untouched and are automatically backed up under `output/originals/`.
 - No rows or columns are deleted without explicit user approval; modified or removed records are preserved in quarantine and can be restored anytime via **Undo**.
 - VBA macros inside `.xlsm` workbooks are automatically detected and strictly blocked from execution.
+
+
+## 🗺️ Roadmap (`v2.3.0`)
+
+- [ ] **Zero-Configuration Autonomous Adaptation Engine (`core/autonomous_engine.py`):** Automatically reconstruct shifted/multi-tier headers, normalize mixed TR/US currency and date formats, resolve transposed financial models, and quarantine unrecoverable rows without manual configuration.
+- [ ] **One-Command Autopilot (`excel-master auto`):** Clean raw workbooks and generate interactive HTML + PDF executive BI dashboards straight from messy layouts via CLI, Python SDK, and MCP.
+- [ ] **Dynamic PDF Table Wrapping (`exporters/pdf_exporter.py`):** Automatic text wrapping and dynamic column width allocation for wide tables.
