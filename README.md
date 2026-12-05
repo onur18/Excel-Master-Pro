@@ -1,7 +1,9 @@
 ![CI](https://github.com/onur18/Excel-Master-Pro/actions/workflows/ci.yml/badge.svg)
 
-## Live demo
+
+## Live Demo
 [Open the sample interactive dashboard](https://onur18.github.io/Excel-Master-Pro/demo.html)
+
 
 # 📊 EXCEL MASTER PRO (v2.0 — Enterprise SaaS BI & Data Intelligence Platform)
 
