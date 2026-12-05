@@ -7,7 +7,7 @@
 
 ---
 
-# 📊 EXCEL MASTER PRO (v2.0 — Enterprise SaaS BI & Data Intelligence Platform)
+# 📊 EXCEL MASTER PRO (v2.1.0 — Enterprise SaaS BI & Data Intelligence Platform)
 
 **EXCEL MASTER PRO** is an enterprise-grade data processing platform that automatically analyzes complex, messy, and large-scale Excel and tabular datasets, detects 13 distinct business rule and data quality errors, cleans records safely with user confirmation, merges multiple files via intelligent column mapping, and exports client-ready **Professional PDF & Interactive BI HTML** report packages in a single click.
 
@@ -15,7 +15,8 @@
 
 ## ✨ Key Features (Phase 1 + Phase 2)
 
-### 1. Enterprise SaaS Business Intelligence (BI) Dashboard Architecture (`ui/overview.py`, `ui/common.py`, `dashboard/`)
+### 1. Enterprise SaaS Business Intelligence (BI) Dashboard Architecture (`ui/overview.py`, `ui/common.py`, `dashboard/`, `utils/i18n.py`)
+- **Bilingual Interface (`EN / TR` Switcher & URL Routing):** Instant one-click switching between English (`🇬🇧 EN`) and Turkish (`🇹🇷 TR`) across the navigation sidebar, persistent topbar, onboarding flow, smart column detection headers, and executive overview — supporting `?lang=en` and `?lang=tr` URL query parameters for direct localized sharing.
 - **Modern Dark Navy & Turquoise SaaS Interface:** Built following enterprise Business Intelligence (Power BI / Tableau / Modern SaaS Analytics) design standards with dark navy (`#070E1B` / `#101D33`) card layouts, electric blue and turquoise accents, SVG-icon KPI cards, and responsive grids.
 - **11-Module Left Sidebar:** `Overview`, `Data Preview`, `Data Quality`, `Error Detector`, `Auto-Cleaning`, `Data Analysis`, `Charts`, `Reporting`, `Batch Processing`, `Action History`, `Settings`.
 - **Persistent Topbar:** Displays active file name, upload timestamp, worksheet selector, quick file swap/upload trigger, and a one-click **Generate Report** action button.
@@ -66,7 +67,7 @@ Client-ready deliverables generated in a single batch when clicking **"Generate 
 
 ```text
 excel_master_pro/
-├── app.py                     # Main Streamlit entry point (11-module sidebar + Topbar)
+├── app.py                     # Main Streamlit entry point (EN/TR switcher, 11-module sidebar + Topbar)
 ├── config.py                  # Centralized SaaS BI configuration and color palette
 ├── requirements.txt           # Python dependencies
 ├── run.bat                    # Windows one-click setup & launch script
@@ -91,10 +92,14 @@ excel_master_pro/
 │   ├── html_exporter.py       # Standalone interactive SaaS BI HTML dashboard exporter
 │   ├── excel_exporter.py      # Formatted XlsxWriter workbook & diff report exporter
 │   └── csv_exporter.py        # Formula-injection-protected CSV exporter
-├── ui/                        # 11 Streamlit page modules, shared Topbar/CSS & session state
-├── utils/                     # Localization helpers, validators, masked logging & SQLite history
-├── tests/                     # Comprehensive Phase 1 + Phase 2 Pytest test suite
-└── output/                    # Read-only backups (originals/), reports (exports/) & logs
+├── ui/                        # 11 localized Streamlit page modules, shared Topbar/CSS & session state
+├── utils/
+│   ├── i18n.py                # Centralized English/Turkish (EN/TR) localization & URL query routing
+│   ├── helpers.py             # Number, date, and formatting utilities
+│   ├── validators.py          # Input sanitization & safe filename guards
+│   ├── logger.py              # PII-masked application logging
+│   └── history.py             # SQLite action history persistence
+└── tests/                     # Comprehensive Phase 1 + Phase 2 Pytest test suite
 ```
 
 ---
