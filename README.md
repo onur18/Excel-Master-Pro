@@ -77,43 +77,101 @@ Client-ready deliverables generated in a single batch via the Web UI, CLI, SDK, 
 
 ## 🗂️ Project Architecture
 
-```text
-excel_master_pro/
-├── app.py                     # Main Streamlit entry point (EN/TR switcher, categorized sidebar + Topbar)
-├── pyproject.toml             # Package metadata, dependencies & `excel-master` CLI entrypoint
-├── config.py                  # Centralized SaaS BI configuration and Obsidian color palette
-├── run.bat                    # Windows one-click isolated venv setup & auto-browser launcher
-├── excel_master/
-│   ├── __init__.py            # Public Python SDK exports
-│   ├── api.py                 # High-level programmatic SDK functions
-│   ├── cli.py                 # Rich-powered CLI (`inspect`, `audit`, `clean`, `report`, `ui`, `mcp`)
-│   └── mcp_server.py          # Model Context Protocol (MCP) tool server for AI agents
-├── core/
-│   ├── file_reader.py         # Multi-format, multi-row/shifted-header ingestion engine
-│   ├── file_validator.py      # Extension, magic-byte, zip-bomb, and macro validation
-│   ├── column_detector.py     # Type inference, content-based header detection & canonical mapping
-│   ├── error_detector.py      # 13-rule Automated Error Detector & Before/After preview
-│   ├── cleaning_engine.py     # Recommendation, approval, quarantine & undo-safe cleaning engine
-│   ├── batch_processor.py     # Multi-file MODE 1 & MODE 2 batch processing engine
-│   ├── anomaly_detector.py    # IQR, MAD Z-score, Isolation Forest & integrity checks
-│   ├── data_profiler.py       # Column-level statistical and structural profiler
-│   ├── data_analyzer.py       # Data quality scoring and correlation analysis
-│   ├── data_transformer.py    # Column operations, safe AST formulas, pivot & DuckDB SQL
-│   └── file_comparator.py     # Two-table/file comparison and diff analysis
-├── dashboard/
-│   ├── kpi_generator.py       # 6 core KPI card generator with Before/After delta tracking
-│   ├── chart_generator.py     # Priority-ranked BI charts, gauges & quality heatmaps
-│   └── dashboard_builder.py   # Smart analytical insights, category shares & dashboard assembler
-├── exporters/
-│   ├── pdf_exporter.py        # 12-section enterprise PDF analysis report generator
-│   ├── html_exporter.py       # Standalone interactive SaaS BI HTML dashboard exporter
-│   ├── excel_exporter.py      # Formatted XlsxWriter workbook & diff report exporter
-│   └── csv_exporter.py        # Formula-injection-protected CSV exporter
-├── ui/                        # 11 localized Streamlit page modules, shared Topbar/CSS & session state
-├── utils/
-│   ├── i18n.py                # Centralized English/Turkish (EN/TR) localization & URL query routing
-│   ├── helpers.py             # Number, date, and formatting utilities
-│   ├── validators.py          # Input sanitization & safe filename guards
-│   ├── logger.py              # PII-masked application logging
-│   └── history.py             # SQLite action history persistence
-└── tests/                     # Comprehensive Pytest suite covering Core, UI, SDK, CLI & MCP
+    excel_master_pro/
+    ├── app.py                     # Main Streamlit entry point (EN/TR switcher, categorized sidebar + Topbar)
+    ├── pyproject.toml             # Package metadata, dependencies & `excel-master` CLI entrypoint
+    ├── config.py                  # Centralized SaaS BI configuration and Obsidian color palette
+    ├── run.bat                    # Windows one-click isolated venv setup & auto-browser launcher
+    ├── excel_master/
+    │   ├── __init__.py            # Public Python SDK exports
+    │   ├── api.py                 # High-level programmatic SDK functions
+    │   ├── cli.py                 # Rich-powered CLI (`inspect`, `audit`, `clean`, `report`, `ui`, `mcp`)
+    │   └── mcp_server.py          # Model Context Protocol (MCP) tool server for AI agents
+    ├── core/
+    │   ├── file_reader.py         # Multi-format, multi-row/shifted-header ingestion engine
+    │   ├── file_validator.py      # Extension, magic-byte, zip-bomb, and macro validation
+    │   ├── column_detector.py     # Type inference, content-based header detection & canonical mapping
+    │   ├── error_detector.py      # 13-rule Automated Error Detector & Before/After preview
+    │   ├── cleaning_engine.py     # Recommendation, approval, quarantine & undo-safe cleaning engine
+    │   ├── batch_processor.py     # Multi-file MODE 1 & MODE 2 batch processing engine
+    │   ├── anomaly_detector.py    # IQR, MAD Z-score, Isolation Forest & integrity checks
+    │   ├── data_profiler.py       # Column-level statistical and structural profiler
+    │   ├── data_analyzer.py       # Data quality scoring and correlation analysis
+    │   ├── data_transformer.py    # Column operations, safe AST formulas, pivot & DuckDB SQL
+    │   └── file_comparator.py     # Two-table/file comparison and diff analysis
+    ├── dashboard/
+    │   ├── kpi_generator.py       # 6 core KPI card generator with Before/After delta tracking
+    │   ├── chart_generator.py     # Priority-ranked BI charts, gauges & quality heatmaps
+    │   └── dashboard_builder.py   # Smart analytical insights, category shares & dashboard assembler
+    ├── exporters/
+    │   ├── pdf_exporter.py        # 12-section enterprise PDF analysis report generator
+    │   ├── html_exporter.py       # Standalone interactive SaaS BI HTML dashboard exporter
+    │   ├── excel_exporter.py      # Formatted XlsxWriter workbook & diff report exporter
+    │   └── csv_exporter.py        # Formula-injection-protected CSV exporter
+    ├── ui/                        # 11 localized Streamlit page modules, shared Topbar/CSS & session state
+    ├── utils/
+    │   ├── i18n.py                # Centralized English/Turkish (EN/TR) localization & URL query routing
+    │   ├── helpers.py             # Number, date, and formatting utilities
+    │   ├── validators.py          # Input sanitization & safe filename guards
+    │   ├── logger.py              # PII-masked application logging
+    │   └── history.py             # SQLite action history persistence
+    └── tests/                     # Comprehensive Pytest suite covering Core, UI, SDK, CLI & MCP
+
+---
+
+## 🚀 Installation & Usage
+
+### 1. Install Package
+
+    pip install -e ".[all]"
+
+### 2. Launch Web UI
+
+**Windows (One-Click):**
+
+    run.bat
+
+**Via CLI / Terminal:**
+
+    excel-master ui
+
+### 3. CLI Usage
+
+    # Inspect file structure, inferred column types, and quality score
+    excel-master inspect sales_data.xlsx
+
+    # Run the 13-rule error detector audit
+    excel-master audit sales_data.xlsx
+
+    # Clean dataset and export formatted workbook
+    excel-master clean sales_data.xlsx -o cleaned_sales.xlsx
+
+    # Generate full PDF + HTML + Excel report bundle
+    excel-master report sales_data.xlsx -o ./reports
+
+    # Start the MCP server for AI agents
+    excel-master mcp
+
+### 4. Python SDK Usage
+
+    import excel_master as em
+
+    # Inspect & audit a messy spreadsheet
+    summary = em.inspect("sales_data.xlsx")
+    errors = em.detect_errors("sales_data.xlsx")
+
+    # Clean safely and export client-ready reports
+    cleaned_df = em.clean("sales_data.xlsx", output_path="cleaned_sales.xlsx")
+    em.export_report("sales_data.xlsx", output_dir="./reports")
+
+### 5. Running Tests
+
+    pytest -v
+
+---
+
+## 🛡️ Security & Data Integrity Principles
+- Uploaded files are processed **100% locally** on your machine; no data is ever transmitted to external networks.
+- Original files remain untouched and are automatically backed up under `output/originals/`.
+- No rows or columns are deleted without explicit user approval; modified or removed records are preserved in quarantine and can be restored anytime via **Undo**.
+- VBA macros inside `.xlsm` workbooks are automatically detected and strictly blocked from execution.
