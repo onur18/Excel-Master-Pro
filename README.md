@@ -7,7 +7,7 @@
 ![CLI & SDK](https://img.shields.io/badge/Interface-SDK%20%7C%20CLI%20%7C%20MCP-FAFAFA?labelColor=18181B)
 ![Languages](https://img.shields.io/badge/UI-EN%20%7C%20TR-3B82F6)
 ![Privacy](https://img.shields.io/badge/Privacy-100%25%20Local--First-0F172A)
-[![excel-master-pro MCP server – quality and maintenance score on Glama](https://glama.ai/mcp/servers/onur18/Excel-Master-Pro/badges/card.svg)](https://glama.ai/mcp/servers/onur18/Excel-Master-Pro)
+[![excel-master-pro MCP server – quality and maintenance score on Glama](https://glama.ai/mcp/servers/onur18/Excel-Master-Pro/badges/score.svg)](https://glama.ai/mcp/servers/onur18/Excel-Master-Pro)
 ## Live Demo
 [Open the sample interactive dashboard](https://onur18.github.io/Excel-Master-Pro/demo.html)
 
