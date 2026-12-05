@@ -5,6 +5,7 @@ import io
 import openpyxl
 from streamlit.testing.v1 import AppTest
 from pathlib import Path
+APP_PATH = str(Path(__file__).resolve().parent.parent / "app.py")
 import config
 from utils import i18n
 
